@@ -82,14 +82,17 @@ public static class InstallationEvaluator
             && Convert.ToBase64String(payload) == hash;
     }
 
-    public static InstallationResult EvaluateData(InstallationData data, DateTime utcNow)
+    public static InstallationResult EvaluateData(InstallationData data, DateTime utcNow) =>
+        EvaluateData(data, utcNow, automatic: false);
+
+    internal static InstallationResult EvaluateData(InstallationData data, DateTime utcNow, bool automatic)
     {
         InstallationResult Recover(string code) => InstallationResult.Failure(InstallationState.RecoveryRequired, code,
             "Состояние установки противоречиво или не поддерживается; автоматическое исправление запрещено.");
         if (data?.NonEmptyTables == null || data.Markers == null || data.Roles == null || data.Users == null
             || data.Overflow || utcNow.Kind != DateTimeKind.Utc || utcNow.Year < 2000 || utcNow.Year > 9998
             || data.Markers.Any(m => m == null) || data.Roles.Any(r => r == null) || data.Users.Any(u => u == null)) return Recover("IncompleteData");
-        var tables = InstallationManifest.ApplicationTables;
+        var tables = InstallationManifest.GetApplicationTables(automatic);
         if (data.NonEmptyTables.Count != tables.Count || tables.Any(t => !data.NonEmptyTables.ContainsKey(t))) return Recover("IncompleteTableState");
         if (data.NonEmptyTables["SecurityInstallation"] != (data.Markers.Count != 0)
             || data.NonEmptyTables["UserTypes"] != (data.Roles.Count != 0)

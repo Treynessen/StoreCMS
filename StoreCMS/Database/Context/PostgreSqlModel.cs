@@ -23,7 +23,6 @@ namespace Treynessen.Database.Context
             model.Entity<VisitedPage>().ToTable("VisitedPages");
             model.Entity<Template>().ToTable("Templates");
             model.Entity<Chunk>().ToTable("Chunks");
-            model.Entity<Image>().ToTable("Images");
             model.Entity<Redirection>().ToTable("Redirections");
             model.Entity<SynonymForString>().ToTable("SynonymsForStrings");
             model.Entity<AdminPanelLog>().ToTable("AdminPanelLogs");
@@ -59,18 +58,12 @@ namespace Treynessen.Database.Context
             UInt(model.Entity<ProductPage>().Property(row => row.Price));
             UInt(model.Entity<ProductPage>().Property(row => row.OldPrice));
             UInt(model.Entity<CategoryPage>().Property(row => row.ProductsCount));
-            UInt(model.Entity<Image>().Property(row => row.Width));
-            UInt(model.Entity<Image>().Property(row => row.Height));
             UInt(model.Entity<User>().Property(row => row.IdleTime));
             model.Entity<ProductPage>().ToTable(table => {
                 table.HasCheckConstraint("CK_ProductPages_Price_UInt32", "\"Price\" BETWEEN 0 AND 4294967295");
                 table.HasCheckConstraint("CK_ProductPages_OldPrice_UInt32", "\"OldPrice\" BETWEEN 0 AND 4294967295");
             });
             model.Entity<CategoryPage>().ToTable(table => table.HasCheckConstraint("CK_CategoryPages_ProductsCount_UInt32", "\"ProductsCount\" BETWEEN 0 AND 4294967295"));
-            model.Entity<Image>().ToTable(table => {
-                table.HasCheckConstraint("CK_Images_Width_UInt32", "\"Width\" BETWEEN 0 AND 4294967295");
-                table.HasCheckConstraint("CK_Images_Height_UInt32", "\"Height\" BETWEEN 0 AND 4294967295");
-            });
             model.Entity<User>().ToTable(table => table.HasCheckConstraint("CK_Users_IdleTime", "\"IdleTime\" BETWEEN 10 AND 10080"));
             model.Entity<UserType>().ToTable(table => table.HasCheckConstraint("CK_UserTypes_AccessLevel", "\"AccessLevel\" BETWEEN 1 AND 5"));
             model.Entity<VisitedPage>().ToTable(table => table.HasCheckConstraint("CK_VisitedPages_PageType", "\"PageType\" BETWEEN 1 AND 3"));
@@ -96,9 +89,6 @@ namespace Treynessen.Database.Context
             model.Entity<Visitor>().Property(row => row.IPAdress).UseCollation("C");
             model.Entity<Visitor>().HasIndex(row => row.IPAdress).IsUnique();
             model.Entity<Visitor>().HasIndex(row => row.IPStringHash);
-            model.Entity<Image>().Property(row => row.ShortPath).UseCollation("C");
-            model.Entity<Image>().HasIndex(row => row.ShortPath).IsUnique();
-            model.Entity<Image>().HasIndex(row => row.ShortPathHash);
             model.Entity<SynonymForString>().Property(row => row.String).UseCollation("C");
             model.Entity<SynonymForString>().Property(row => row.Synonym).UseCollation("C");
             model.Entity<SynonymForString>().HasIndex(row => new { row.String, row.Synonym }).IsUnique();

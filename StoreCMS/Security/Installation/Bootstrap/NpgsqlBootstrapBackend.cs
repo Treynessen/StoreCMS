@@ -16,6 +16,7 @@ internal sealed class NpgsqlBootstrapBackend : IBootstrapBackend
     private readonly uint? expectedDatabaseOid;
     internal NpgsqlBootstrapBackend(string connectionString, InstallationTarget target, bool automatic = true, uint? expectedDatabaseOid = null)
     { this.connectionString = connectionString; this.target = target; this.automatic = automatic; this.expectedDatabaseOid = expectedDatabaseOid; }
+    public bool Automatic => automatic;
     public Task<InstallationResult> InspectAsync(CancellationToken token) =>
         new PostgreSqlInstallationValidator(connectionString, target, automatic).ValidateAsync(token);
 
@@ -83,9 +84,9 @@ internal sealed class NpgsqlBootstrapTransaction : IBootstrapTransaction
         command.Parameters.AddWithValue("key", AdvisoryKey);
         return (bool)(await command.ExecuteScalarAsync(token) ?? false);
     }
-    internal static string BuildLockSql(IReadOnlyList<string> tables)
+    private string BuildLockSql(IReadOnlyList<string> tables)
     {
-        if (tables == null || !tables.SequenceEqual(BootstrapPlan.TableOrder, StringComparer.Ordinal)) throw new InvalidOperationException();
+        if (tables == null || !tables.SequenceEqual(BootstrapPlan.GetTableOrder(automatic), StringComparer.Ordinal)) throw new InvalidOperationException();
         using var quoting = new NpgsqlCommandBuilder();
         return "LOCK TABLE " + string.Join(",", tables.Select(t => "public." + quoting.QuoteIdentifier(t))) + " IN SHARE ROW EXCLUSIVE MODE NOWAIT";
     }

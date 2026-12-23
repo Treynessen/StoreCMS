@@ -28,17 +28,6 @@
         "ownerIsCurrent": true
       },
       {
-        "table": "Images",
-        "kind": "r",
-        "persistence": "p",
-        "partition": false,
-        "rls": false,
-        "forceRls": false,
-        "method": "heap",
-        "inherits": false,
-        "ownerIsCurrent": true
-      },
-      {
         "table": "Redirections",
         "kind": "r",
         "persistence": "p",
@@ -260,84 +249,6 @@
         "dropped": false,
         "default": null,
         "collation": "pg_catalog.default"
-      },
-      {
-        "table": "Images",
-        "column": "ID",
-        "ordinal": 1,
-        "type": "integer",
-        "typeSchema": "pg_catalog",
-        "notNull": true,
-        "identity": "d",
-        "generated": "",
-        "dropped": false,
-        "default": null,
-        "collation": null
-      },
-      {
-        "table": "Images",
-        "column": "ShortPath",
-        "ordinal": 2,
-        "type": "text",
-        "typeSchema": "pg_catalog",
-        "notNull": true,
-        "identity": "",
-        "generated": "",
-        "dropped": false,
-        "default": null,
-        "collation": "pg_catalog.C"
-      },
-      {
-        "table": "Images",
-        "column": "ShortPathHash",
-        "ordinal": 3,
-        "type": "integer",
-        "typeSchema": "pg_catalog",
-        "notNull": true,
-        "identity": "",
-        "generated": "",
-        "dropped": false,
-        "default": null,
-        "collation": null
-      },
-      {
-        "table": "Images",
-        "column": "FullName",
-        "ordinal": 4,
-        "type": "text",
-        "typeSchema": "pg_catalog",
-        "notNull": true,
-        "identity": "",
-        "generated": "",
-        "dropped": false,
-        "default": null,
-        "collation": "pg_catalog.default"
-      },
-      {
-        "table": "Images",
-        "column": "Width",
-        "ordinal": 5,
-        "type": "bigint",
-        "typeSchema": "pg_catalog",
-        "notNull": true,
-        "identity": "",
-        "generated": "",
-        "dropped": false,
-        "default": null,
-        "collation": null
-      },
-      {
-        "table": "Images",
-        "column": "Height",
-        "ordinal": 6,
-        "type": "bigint",
-        "typeSchema": "pg_catalog",
-        "notNull": true,
-        "identity": "",
-        "generated": "",
-        "dropped": false,
-        "default": null,
-        "collation": null
       },
       {
         "table": "Redirections",
@@ -1675,29 +1586,6 @@
         "expression": null
       },
       {
-        "table": "Images",
-        "kind": "p",
-        "columns": [
-          "ID"
-        ],
-        "principalSchema": null,
-        "principal": null,
-        "principalColumns": [],
-        "delete": " ",
-        "update": " ",
-        "match": " ",
-        "deferrable": false,
-        "deferred": false,
-        "validated": true,
-        "enforced": true,
-        "period": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0,
-        "noInherit": true,
-        "expression": null
-      },
-      {
         "table": "Redirections",
         "kind": "p",
         "columns": [
@@ -2168,52 +2056,6 @@
         "expression": "CHECK (((\"TokenHash\")::text ~ '^[0-9a-f]{64}$'::text))"
       },
       {
-        "table": "Images",
-        "kind": "c",
-        "columns": [
-          "Height"
-        ],
-        "principalSchema": null,
-        "principal": null,
-        "principalColumns": [],
-        "delete": " ",
-        "update": " ",
-        "match": " ",
-        "deferrable": false,
-        "deferred": false,
-        "validated": true,
-        "enforced": true,
-        "period": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0,
-        "noInherit": false,
-        "expression": "CHECK (((\"Height\" >= 0) AND (\"Height\" <= '4294967295'::bigint)))"
-      },
-      {
-        "table": "Images",
-        "kind": "c",
-        "columns": [
-          "Width"
-        ],
-        "principalSchema": null,
-        "principal": null,
-        "principalColumns": [],
-        "delete": " ",
-        "update": " ",
-        "match": " ",
-        "deferrable": false,
-        "deferred": false,
-        "validated": true,
-        "enforced": true,
-        "period": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0,
-        "noInherit": false,
-        "expression": "CHECK (((\"Width\" >= 0) AND (\"Width\" <= '4294967295'::bigint)))"
-      },
-      {
         "table": "ProductPages",
         "kind": "f",
         "columns": [
@@ -2527,72 +2369,6 @@
       {
         "table": "Chunks",
         "column": "TemplatePath",
-        "enforced": true,
-        "validated": true,
-        "deferrable": false,
-        "deferred": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0
-      },
-      {
-        "table": "Images",
-        "column": "ID",
-        "enforced": true,
-        "validated": true,
-        "deferrable": false,
-        "deferred": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0
-      },
-      {
-        "table": "Images",
-        "column": "ShortPath",
-        "enforced": true,
-        "validated": true,
-        "deferrable": false,
-        "deferred": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0
-      },
-      {
-        "table": "Images",
-        "column": "ShortPathHash",
-        "enforced": true,
-        "validated": true,
-        "deferrable": false,
-        "deferred": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0
-      },
-      {
-        "table": "Images",
-        "column": "FullName",
-        "enforced": true,
-        "validated": true,
-        "deferrable": false,
-        "deferred": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0
-      },
-      {
-        "table": "Images",
-        "column": "Width",
-        "enforced": true,
-        "validated": true,
-        "deferrable": false,
-        "deferred": false,
-        "parent": false,
-        "local": true,
-        "ancestors": 0
-      },
-      {
-        "table": "Images",
-        "column": "Height",
         "enforced": true,
         "validated": true,
         "deferrable": false,
@@ -3489,36 +3265,6 @@
         "predicate": null
       },
       {
-        "table": "Images",
-        "method": "btree",
-        "kind": "i",
-        "persistence": "p",
-        "primary": true,
-        "unique": true,
-        "valid": true,
-        "ready": true,
-        "live": true,
-        "immediate": true,
-        "nullsNotDistinct": false,
-        "exclusion": false,
-        "keyCount": 1,
-        "totalCount": 1,
-        "columns": [
-          "ID"
-        ],
-        "collations": [
-          null
-        ],
-        "opclasses": [
-          "pg_catalog.int4_ops"
-        ],
-        "options": [
-          0
-        ],
-        "expression": null,
-        "predicate": null
-      },
-      {
         "table": "Redirections",
         "method": "btree",
         "kind": "i",
@@ -4149,66 +3895,6 @@
         "predicate": null
       },
       {
-        "table": "Images",
-        "method": "btree",
-        "kind": "i",
-        "persistence": "p",
-        "primary": false,
-        "unique": true,
-        "valid": true,
-        "ready": true,
-        "live": true,
-        "immediate": true,
-        "nullsNotDistinct": false,
-        "exclusion": false,
-        "keyCount": 1,
-        "totalCount": 1,
-        "columns": [
-          "ShortPath"
-        ],
-        "collations": [
-          "pg_catalog.C"
-        ],
-        "opclasses": [
-          "pg_catalog.text_ops"
-        ],
-        "options": [
-          0
-        ],
-        "expression": null,
-        "predicate": null
-      },
-      {
-        "table": "Images",
-        "method": "btree",
-        "kind": "i",
-        "persistence": "p",
-        "primary": false,
-        "unique": false,
-        "valid": true,
-        "ready": true,
-        "live": true,
-        "immediate": true,
-        "nullsNotDistinct": false,
-        "exclusion": false,
-        "keyCount": 1,
-        "totalCount": 1,
-        "columns": [
-          "ShortPathHash"
-        ],
-        "collations": [
-          null
-        ],
-        "opclasses": [
-          "pg_catalog.int4_ops"
-        ],
-        "options": [
-          0
-        ],
-        "expression": null,
-        "predicate": null
-      },
-      {
         "table": "ProductPages",
         "method": "btree",
         "kind": "i",
@@ -4709,28 +4395,6 @@
         "default": null
       },
       {
-        "name": "Images",
-        "kind": "c",
-        "category": "C",
-        "relation": "Images",
-        "element": null,
-        "elementSchema": null,
-        "defined": true,
-        "notNull": false,
-        "default": null
-      },
-      {
-        "name": "_Images",
-        "kind": "b",
-        "category": "A",
-        "relation": null,
-        "element": "Images",
-        "elementSchema": "public",
-        "defined": true,
-        "notNull": false,
-        "default": null
-      },
-      {
         "name": "Redirections",
         "kind": "c",
         "category": "C",
@@ -5099,26 +4763,6 @@
         "ownerIsCurrent": true
       },
       {
-        "name": "Images_ID_seq",
-        "kind": "S",
-        "persistence": "p",
-        "type": "integer",
-        "start": 1,
-        "min": 1,
-        "max": 2147483647,
-        "increment": 1,
-        "cache": 1,
-        "cycle": false,
-        "table": "Images",
-        "tableSchema": "public",
-        "column": "ID",
-        "dependency": "i",
-        "usage": true,
-        "select": true,
-        "update": true,
-        "ownerIsCurrent": true
-      },
-      {
         "name": "ProductPages_ID_seq",
         "kind": "S",
         "persistence": "p",
@@ -5323,17 +4967,6 @@
         "maintain": true
       },
       {
-        "table": "Images",
-        "select": true,
-        "insert": true,
-        "update": true,
-        "delete": true,
-        "truncate": true,
-        "references": true,
-        "trigger": true,
-        "maintain": true
-      },
-      {
         "table": "Redirections",
         "select": true,
         "insert": true,
@@ -5503,6 +5136,10 @@
       },
       {
         "id": "20261024181344_SystemInstallationIdentity",
+        "version": "10.0.13"
+      },
+      {
+        "id": "20261223120000_RemoveImages",
         "version": "10.0.13"
       }
     ]

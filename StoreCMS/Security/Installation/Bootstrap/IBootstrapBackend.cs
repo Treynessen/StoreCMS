@@ -7,6 +7,7 @@ namespace Treynessen.Security.Installation.Bootstrap;
 
 internal interface IBootstrapBackend
 {
+    bool Automatic => false;
     Task<InstallationResult> InspectAsync(CancellationToken token);
     Task<IBootstrapTransaction> BeginAsync(CancellationToken token);
 }

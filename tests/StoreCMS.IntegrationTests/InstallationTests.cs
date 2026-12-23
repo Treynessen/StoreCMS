@@ -70,7 +70,9 @@ public sealed class InstallationTests(PostgreSqlRun run)
         Assert.Equal(3, marker.SchemaVersion);
         Assert.Equal(user.ID, marker.SystemUserId);
         Assert.Equal(role.ID, marker.SystemUserTypeId);
-        Assert.Equal(2, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(3, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Null(await db.Scalar("SELECT to_regclass('public.\"Images\"')::text"));
+        Assert.Null(context.Model.FindEntityType("Treynessen.Database.Entities.Image"));
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
         var validation = await new PostgreSqlInstallationValidator(db.Settings, new(db.Name, db.Owner), true).ValidateAsync();
         Assert.Equal(InstallationState.InstalledPasswordChangeRequired, validation.State);
@@ -369,7 +371,7 @@ public sealed class InstallationTests(PostgreSqlRun run)
         Assert.Equal("SchemaReady", await Stage(db));
         Assert.Equal(0L, await db.Scalar("SELECT count(*) FROM public.\"Users\""));
         await Ready(db);
-        Assert.Equal(2L, await db.Scalar("SELECT count(*) FROM public.\"__EFMigrationsHistory\""));
+        Assert.Equal(3L, await db.Scalar("SELECT count(*) FROM public.\"__EFMigrationsHistory\""));
         await db.Verify();
     });
 }

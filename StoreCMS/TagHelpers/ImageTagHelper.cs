@@ -3,7 +3,6 @@ using System.IO;
 using Treynessen.Extensions;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 using Treynessen.ImagesManagement;
-using Treynessen.Database.Context;
 using System;
 using Microsoft.Extensions.Logging;
 
@@ -11,8 +10,6 @@ namespace Treynessen.TagHelpers
 {
     public class ImageTagHelper : TagHelper
     {
-        private CMSDatabase db;
-
         private IWebHostEnvironment env;
         private readonly ILogger<ImageTagHelper> logger;
 
@@ -27,9 +24,8 @@ namespace Treynessen.TagHelpers
         public string Style { get; set; }
         public string Class { get; set; }
 
-        public ImageTagHelper(IWebHostEnvironment env, CMSDatabase db, ILogger<ImageTagHelper> logger = null)
+        public ImageTagHelper(IWebHostEnvironment env, ILogger<ImageTagHelper> logger = null)
         {
-            this.db = db;
             this.env = env;
             this.logger = logger;
         }
@@ -44,9 +40,9 @@ namespace Treynessen.TagHelpers
                 {
                     ImageHandler imageHandler = null;
                     if (!string.IsNullOrEmpty(FullPath))
-                        imageHandler = new ImageHandler(FullPath, true, db, env);
+                        imageHandler = new ImageHandler(FullPath, true, env);
                     else if (!string.IsNullOrEmpty(Src))
-                        imageHandler = new ImageHandler(Src, false, db, env);
+                        imageHandler = new ImageHandler(Src, false, env);
                     else return;
                     if (Quality.HasValue)
                         imageHandler.ImageComprassion(Quality.Value);

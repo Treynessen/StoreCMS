@@ -21,7 +21,7 @@ namespace Treynessen.ImagesManagement
         internal static DecodedImage Load(Stream input)
         {
             if (input == null || !input.CanRead) throw new ArgumentException("Поток изображения недоступен.", nameof(input));
-            if (!Slots.Wait(TimeSpan.FromSeconds(30))) throw new TimeoutException("Превышено время ожидания обработки изображения.");
+            WaitForSlot();
             bool transferred = false;
             try
             {
@@ -47,7 +47,31 @@ namespace Treynessen.ImagesManagement
             finally { if (!transferred) Slots.Release(); }
         }
 
-        private static DecodedImage Decode(Stream input)
+        internal static (int Width, int Height) ReadDimensions(Stream input)
+        {
+            if (input == null || !input.CanRead || !input.CanSeek)
+                throw new ArgumentException("Для чтения размеров требуется доступный поток с позиционированием.", nameof(input));
+            WaitForSlot();
+            try
+            {
+                ValidateInput(input);
+                using var managed = new SKManagedStream(input, false);
+                using var codec = SKCodec.Create(managed);
+                ValidateFormat(codec);
+                var info = codec.Info;
+                using var colorSpace = info.ColorSpace;
+                ValidateDimensions(info.Width, info.Height);
+                return (info.Width, info.Height);
+            }
+            finally { Slots.Release(); }
+        }
+
+        private static void WaitForSlot()
+        {
+            if (!Slots.Wait(TimeSpan.FromSeconds(30))) throw new TimeoutException("Превышено время ожидания обработки изображения.");
+        }
+
+        private static bool ValidateInput(Stream input)
         {
             long start = input.Position;
             long length = input.Length - start;
@@ -67,12 +91,23 @@ namespace Treynessen.ImagesManagement
                 || read >= 6 && (signature.Slice(0, 6).SequenceEqual("GIF87a"u8) || signature.Slice(0, 6).SequenceEqual("GIF89a"u8))
                 || read >= 2 && signature[0] == (byte)'B' && signature[1] == (byte)'M';
             if (!allowed) throw new ImageProcessingException("Разрешены только JPEG, PNG, BMP и GIF.");
-            int pngOrientation = png ? PngExifOrientation.Read(input, start, length) : 1;
-            using var managed = new SKManagedStream(input, false);
-            using var codec = SKCodec.Create(managed);
+            return png;
+        }
+
+        private static void ValidateFormat(SKCodec codec)
+        {
             if (codec == null || !(codec.EncodedFormat == SKEncodedImageFormat.Jpeg || codec.EncodedFormat == SKEncodedImageFormat.Png
                 || codec.EncodedFormat == SKEncodedImageFormat.Bmp || codec.EncodedFormat == SKEncodedImageFormat.Gif))
                 throw new ImageProcessingException("Не удалось распознать поддерживаемое изображение.");
+        }
+
+        private static DecodedImage Decode(Stream input)
+        {
+            bool png = ValidateInput(input);
+            int pngOrientation = png ? PngExifOrientation.Read(input, input.Position, input.Length - input.Position) : 1;
+            using var managed = new SKManagedStream(input, false);
+            using var codec = SKCodec.Create(managed);
+            ValidateFormat(codec);
             var sourceInfo = codec.Info;
             using var sourceColorSpace = sourceInfo.ColorSpace;
             ValidateDimensions(sourceInfo.Width, sourceInfo.Height);

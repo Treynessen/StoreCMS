@@ -1,18 +1,12 @@
 using System;
 using System.IO;
-using System.Linq;
 using Microsoft.AspNetCore.Hosting;
-using Treynessen.Functions;
 using Treynessen.Extensions;
-using Treynessen.Database.Context;
-using Treynessen.Database.Entities;
 
 namespace Treynessen.ImagesManagement
 {
     public partial class ImageHandler
     {
-        private CMSDatabase db;
-
         private IWebHostEnvironment env;
 
         private string pathToImageFolder;
@@ -20,13 +14,11 @@ namespace Treynessen.ImagesManagement
         private string sourceImageExtension;
         private string sourceImageFullName;
         private string sourceImageFullPath;
-        private string sourceImageShortPath;
 
         private bool isExisted = false;
 
-        public ImageHandler(string pathToImage, bool itsFullPath, CMSDatabase db,  IWebHostEnvironment env)
+        public ImageHandler(string pathToImage, bool itsFullPath, IWebHostEnvironment env)
         {
-            this.db = db;
             this.env = env;
             if (string.IsNullOrEmpty(pathToImage)) return;
             string storageRoot = Path.GetFullPath(env.GetStorageFolderFullPath()).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
@@ -67,19 +59,8 @@ namespace Treynessen.ImagesManagement
             using (ProductImageOperations.Acquire(pathToImageFolder))
             {
                 isExisted = File.Exists(sourceImageFullPath);
-                sourceImageShortPath = sourceImageFullPath.Substring(env.GetStorageFolderFullPath().Length).Insert(0, "/");
-                // Если изображения не существует, то удаляем зависимые изображения, если таковые имеются и информацию из БД
                 if (!isExisted)
                 {
-                    // Удаляем информацию об изображении из БД
-                    Image image = db.Images.FirstOrDefault(img => img.ShortPathHash == OtherFunctions.GetHashFromString(sourceImageShortPath)
-                    && img.ShortPath == sourceImageShortPath);
-                    if (image != null)
-                    {
-                        db.Images.Remove(image);
-                        db.SaveChanges();
-                    }
-
                     ImagesManagementFunctions.DeleteDependentImages(pathToImageFolder, sourceImageFullName);
                     if (File.Exists(RevisionPath())) File.Delete(RevisionPath());
                 }

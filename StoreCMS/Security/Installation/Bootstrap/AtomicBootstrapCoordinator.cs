@@ -78,15 +78,16 @@ internal sealed class AtomicBootstrapCoordinator
         if (identity.ReadOnly) return new(BootstrapState.Unavailable, "WriteTransactionRequired");
         if (!await transaction.HasLockPermissionAsync(token)) return new(BootstrapState.SchemaRejected, "AdvisoryPermissionMissing");
         if (!await transaction.TryAdvisoryLockAsync(token)) return new(BootstrapState.InstallingBusy, "AdvisoryLockBusy");
-        await transaction.LockTablesAsync(BootstrapPlan.TableOrder, token);
+        bool automatic = backend.Automatic;
+        await transaction.LockTablesAsync(BootstrapPlan.GetTableOrder(automatic), token);
         var fresh = await transaction.ValidateAfterLocksAsync(token);
         if (fresh?.State != InstallationState.NotInitialized) return Map(fresh);
         int roleId = await transaction.InsertRoleAsync(plan, token);
         int userId = await transaction.InsertUserAsync(plan, roleId, token);
         await transaction.InsertMarkerAsync(plan, userId, roleId, token);
         var data = await transaction.ReadDataAsync(token);
-        if (!plan.Matches(data, roleId, userId)
-            || InstallationEvaluator.EvaluateData(data, clock()).State != InstallationState.InstalledPasswordChangeRequired)
+        if (!plan.Matches(data, roleId, userId, automatic)
+            || InstallationEvaluator.EvaluateData(data, clock(), automatic).State != InstallationState.InstalledPasswordChangeRequired)
             return new(BootstrapState.RecoveryRequired, "PostInsertInvariantFailed");
         token.ThrowIfCancellationRequested();
         commit.Attempted = true;

@@ -26,13 +26,13 @@ namespace Treynessen.ImagesManagement
                 if (product == null) return 404;
                 var provider = context.RequestServices.GetRequiredService<IDataProtectionProvider>();
                 if (!ProductImageOperations.MatchesToken(product, folder, imageName, imageToken, provider)) return 409;
-                DeleteImage(folder, imageName, db, env);
+                DeleteImage(folder, imageName);
                 var remaining = ProductImageOperations.GetOriginalNames(folder, product.Alias);
                 for (int i = 0; i < remaining.Length; i++)
                 {
                     string target = product.Alias + (i == 0 ? "" : "_" + (i + 1)) + ".jpg";
                     if (remaining[i] == target) continue;
-                    RenameImageAndDependencies(db, env, folder, Path.GetFileNameWithoutExtension(remaining[i]),
+                    RenameImageAndDependencies(folder, Path.GetFileNameWithoutExtension(remaining[i]),
                         Path.GetFileNameWithoutExtension(target), ".jpg");
                 }
                 LogManagementFunctions.AddAdminPanelLog(db, context,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Text.Json.Nodes;
 
@@ -11,6 +12,11 @@ internal static class InstallationManifest
         "AdminPanelLogs", "CategoryPages", "Chunks", "ConnectedUsers", "Images", "ProductPages", "Redirections",
         "SecurityInstallation", "SynonymsForStrings", "Templates", "UserTypes", "Users", "UsualPages", "VisitedPages", "Visitors"
     });
+    private static readonly IReadOnlyList<string> CurrentTables = Array.AsReadOnly(
+        ApplicationTables.Where(table => table != "Images").ToArray());
+
+    internal static IReadOnlyList<string> GetApplicationTables(bool automatic) =>
+        automatic ? CurrentTables : ApplicationTables;
     private static readonly string Json = ReadResource();
     private static string ReadResource()
     {

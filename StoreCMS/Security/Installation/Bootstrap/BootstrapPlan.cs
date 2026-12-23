@@ -14,8 +14,8 @@ internal sealed class BootstrapPlan
     internal const int ProtocolVersion = 3;
     internal string PasswordHash { get; }
     internal DateTime InitializedUtc { get; }
-    internal static readonly IReadOnlyList<string> TableOrder = Array.AsReadOnly(
-        InstallationManifest.ApplicationTables.OrderBy(t => t, StringComparer.Ordinal).ToArray());
+    internal static IReadOnlyList<string> GetTableOrder(bool automatic) => Array.AsReadOnly(
+        InstallationManifest.GetApplicationTables(automatic).OrderBy(t => t, StringComparer.Ordinal).ToArray());
 
     private BootstrapPlan(string hash, DateTime utc) { PasswordHash = hash; InitializedUtc = utc; }
     internal static BootstrapPlan Create(DateTime utc, string initialPassword)
@@ -27,11 +27,12 @@ internal sealed class BootstrapPlan
         return new(hash, new DateTime(utc.Ticks - utc.Ticks % 10, DateTimeKind.Utc));
     }
 
-    internal bool Matches(InstallationData data, int roleId, int userId)
+    internal bool Matches(InstallationData data, int roleId, int userId, bool automatic = false)
     {
+        var tables = InstallationManifest.GetApplicationTables(automatic);
         if (data == null || data.Overflow || data.Markers?.Count != 1 || data.Roles?.Count != 1 || data.Users?.Count != 1
-            || data.NonEmptyTables?.Count != TableOrder.Count) return false;
-        foreach (string table in TableOrder)
+            || data.NonEmptyTables?.Count != tables.Count) return false;
+        foreach (string table in tables)
             if (!data.NonEmptyTables.TryGetValue(table, out bool nonEmpty)
                 || nonEmpty != (table is "SecurityInstallation" or "UserTypes" or "Users")) return false;
         var role = data.Roles[0]; var user = data.Users[0]; var marker = data.Markers[0];

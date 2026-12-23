@@ -38,8 +38,6 @@ namespace Treynessen.Database
                 try
                 {
                     files.Stage(product.ID);
-                    string prefix = $"/images/products/{product.ID}/";
-                    db.Images.RemoveRange(db.Images.Where(image => image.ShortPath.StartsWith(prefix)));
                     db.Entry(product).Reference(pp => pp.PreviousPage).Load();
                     --product.PreviousPage.ProductsCount;
                     db.ProductPages.Remove(product);

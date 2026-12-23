@@ -76,8 +76,6 @@ namespace Treynessen.Database
                         foreach (var p in cp.ProductPages.OrderBy(p => p.ID))
                         {
                             files.Stage(p.ID);
-                            string prefix = $"/images/products/{p.ID}/";
-                            db.Images.RemoveRange(db.Images.Where(image => image.ShortPath.StartsWith(prefix)));
                         }
                         db.Remove(page);
                     }

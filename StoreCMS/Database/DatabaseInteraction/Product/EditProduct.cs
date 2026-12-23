@@ -63,7 +63,7 @@ namespace Treynessen.Database
                         if (Directory.Exists(item.Target) || (File.Exists(item.Target) && !sources.Contains(Path.GetFullPath(item.Target))))
                             throw new IOException("Целевое имя изображения уже занято.");
                 }
-                // [Комментарий ИИ-агента]: Товар, URL, шаблон категории и Images объединены SQL-транзакцией; известный отказ до COMMIT компенсирует все выполненные Move.
+                // [Комментарий ИИ-агента]: Товар, URL и шаблон категории сохраняются в одной SQL-транзакции; известный отказ до COMMIT компенсирует все выполненные Move.
                 using (var transaction = db.Database.BeginTransaction())
                 {
                     bool commitAttempted = false;
@@ -83,23 +83,6 @@ namespace Treynessen.Database
                             File.Move(item.Temporary, item.Target);
                             moved.Add((item.Temporary, item.Target));
                         }
-                        string ShortPath(string path) => "/" + Path.GetRelativePath(env.GetStorageFolderFullPath(), path).Replace('\\', '/');
-                        var renames = plan.ToDictionary(p => ShortPath(p.Source), p => ShortPath(p.Target), StringComparer.Ordinal);
-                        var rows = db.Images.Where(i => i.ShortPath.StartsWith($"/images/products/{productID.Value}/")).ToArray();
-                        var changed = rows.Where(i => renames.ContainsKey(i.ShortPath)).ToArray();
-                        foreach (var image in changed)
-                        {
-                            string target = renames[image.ShortPath];
-                            if (rows.Any(i => i.ShortPath == target && !changed.Contains(i)))
-                                throw new IOException("Целевые метаданные изображения уже заняты.");
-                        }
-                        foreach (var image in changed)
-                        {
-                            image.ShortPath = renames[image.ShortPath];
-                            image.ShortPathHash = OtherFunctions.GetHashFromString(image.ShortPath);
-                            image.FullName = Path.GetFileName(image.ShortPath);
-                        }
-                        db.SaveChanges();
                         commitAttempted = true;
                         transaction.Commit();
                     }
@@ -115,7 +98,7 @@ namespace Treynessen.Database
                             try { File.Move(moved[i].Target, moved[i].Source); }
                             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { errors.Add(error); }
                         }
-                        if (errors.Count > 1) throw new AggregateException("Не завершена компенсация EditProduct; сохраните файлы и сверьте товар и Images.", errors);
+                        if (errors.Count > 1) throw new AggregateException("Не завершена компенсация EditProduct; сохраните файлы и сверьте товар и файлы.", errors);
                         throw;
                     }
                 }

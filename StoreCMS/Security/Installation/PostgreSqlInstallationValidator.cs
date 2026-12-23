@@ -65,7 +65,7 @@ public sealed class PostgreSqlInstallationValidator
     internal static InstallationResult EvaluateData(InstallationData data, bool automatic) =>
         automatic && data.Markers.Any(m => m.Version != 3)
             ? InstallationResult.Failure(InstallationState.RecoveryRequired, "MarkerUpgradeRequired", "Требуется отдельное обновление маркера установки.")
-            : InstallationEvaluator.EvaluateData(data, DateTime.UtcNow);
+            : InstallationEvaluator.EvaluateData(data, DateTime.UtcNow, automatic);
 
     internal static NpgsqlConnectionStringBuilder CreateReadOnlySettings(string value)
     {
@@ -128,7 +128,7 @@ public sealed class PostgreSqlInstallationValidator
     {
         var nonEmpty = new Dictionary<string, bool>(StringComparer.Ordinal);
         using var quoting = new NpgsqlCommandBuilder();
-        foreach (string table in InstallationManifest.ApplicationTables)
+        foreach (string table in InstallationManifest.GetApplicationTables(automatic))
         {
             string qualified = quoting.QuoteIdentifier("public") + "." + quoting.QuoteIdentifier(table);
             await using var command = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM " + qualified + ")", connection, transaction) { CommandTimeout = 5 };

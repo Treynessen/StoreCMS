@@ -84,7 +84,7 @@ namespace Treynessen.FileManagerManagement
                 {
                     if (type == FileManagerObjectType.Image)
                     {
-                        ImagesManagementFunctions.DeleteImage(path, fileOrFolderFullName, db, env);
+                        ImagesManagementFunctions.DeleteImage(path, fileOrFolderFullName);
                     }
                     else File.Delete(pathToFile);
                 }

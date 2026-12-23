@@ -21,7 +21,6 @@ namespace Treynessen.Database.Context
         public DbSet<Template> Templates { get; set; }
         public DbSet<Chunk> Chunks { get; set; }
 
-        public DbSet<Image> Images { get; set; }
 
         public DbSet<Redirection> Redirections { get; set; }
 

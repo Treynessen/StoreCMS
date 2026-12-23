@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Treynessen.Functions;
 using Treynessen.Extensions;
 using Treynessen.Localization;
 using Treynessen.LogManagement;
@@ -43,7 +42,6 @@ namespace Treynessen.ImagesManagement
                     return;
                 }
                 catch (ArgumentException) { return; }
-                int imageWidth = decoded.Width, imageHeight = decoded.Height;
                 using (var source = decoded)
                 {
                     using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -69,18 +67,6 @@ namespace Treynessen.ImagesManagement
                     ProductImageOperations.Invalidate(folder);
                     File.Move(prepared, destination);
                     DeleteDependentImages(folder, name);
-                    string shortPath = destination.Replace('\\', '/').Substring(env.GetStorageFolderFullPath().Length).Insert(0, "/");
-                    var image = db.Images.FirstOrDefault(i => i.ShortPathHash == OtherFunctions.GetHashFromString(shortPath)
-                        && i.ShortPath == shortPath);
-                    if (image == null)
-                    {
-                        image = new Database.Entities.Image { ShortPath = shortPath, ShortPathHash = OtherFunctions.GetHashFromString(shortPath), FullName = name };
-                        db.Images.Add(image);
-                    }
-                    image.Width = (uint)imageWidth;
-                    image.Height = (uint)imageHeight;
-                    // [Комментарий ИИ-агента]: Исключение SaveChanges не доказывает откат: commit мог состояться. Опубликованный оригинал сохраняем даже при ошибке; успех подтверждаем только после возврата.
-                    db.SaveChanges();
                     LogManagementFunctions.AddAdminPanelLog(db, context,
                         $"{product.PageName} (ID-{product.ID}): {(context.Items["LogLocalization"] as IAdminPanelLogLocalization)?.ProductImageUploaded}");
                     successfullyUploaded = true;
