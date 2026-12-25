@@ -88,7 +88,7 @@ namespace Treynessen.Database
                     // [Комментарий ИИ-агента]: Все SQL-изменения страницы откатываются вместе; каталоги восстанавливаются после подтверждённого rollback.
                     if (commitAttempted) throw;
                     try { transaction.Rollback(); }
-                    catch (Exception rollback) { throw new AggregateException("Не подтверждён откат удаления страницы; требуется сверка БД и App_Data/product-deletions.", failure, rollback); }
+                    catch (Exception rollback) { throw new AggregateException("Не подтверждён откат удаления страницы; требуется сверка БД и Storage/.product-deletions.", failure, rollback); }
                     files.Restore(failure);
                     throw;
                 }

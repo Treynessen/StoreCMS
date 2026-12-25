@@ -8,6 +8,8 @@ namespace Treynessen.ImagesManagement
 {
     internal sealed class ProductDeletionFiles : IDisposable
     {
+        internal const string StagingDirectoryName = ".product-deletions";
+
         private readonly IWebHostEnvironment environment;
         private readonly string staging;
         private readonly List<IDisposable> leases = new List<IDisposable>();
@@ -16,7 +18,7 @@ namespace Treynessen.ImagesManagement
         public ProductDeletionFiles(IWebHostEnvironment environment)
         {
             this.environment = environment;
-            staging = Path.Combine(environment.ContentRootPath, "App_Data", "product-deletions", Guid.NewGuid().ToString("N"));
+            staging = Path.Combine(environment.GetStorageFolderFullPath(), StagingDirectoryName, Guid.NewGuid().ToString("N"));
         }
 
         public void Stage(int productId)
@@ -26,7 +28,7 @@ namespace Treynessen.ImagesManagement
             if (!Directory.Exists(source)) return;
             Directory.CreateDirectory(staging);
             string target = Path.Combine(staging, productId.ToString());
-            // [Комментарий ИИ-агента]: До подтверждённого COMMIT каталог только перемещаем в непубличную область того же тома.
+            // [Комментарий ИИ-агента]: Storage — отдельная точка монтирования в systemd. Перемещаем каталог внутри неё до подтверждения COMMIT.
             Directory.Move(source, target);
             moved.Add((source, target));
         }
@@ -40,7 +42,7 @@ namespace Treynessen.ImagesManagement
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { errors.Add(error); }
             }
             if (errors.Count > 1)
-                throw new AggregateException("Не завершено восстановление каталогов после отката удаления; сохраните App_Data/product-deletions и сверьте БД.", errors);
+                throw new AggregateException("Не завершено восстановление каталогов после отката удаления; сохраните Storage/.product-deletions и сверьте БД.", errors);
             if (Directory.Exists(staging)) Directory.Delete(staging);
         }
 
@@ -49,7 +51,7 @@ namespace Treynessen.ImagesManagement
             try { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
-                throw new IOException("Удаление подтверждено в БД; требуется очистка оставшегося каталога App_Data/product-deletions. Не повторяйте удаление вслепую.", error);
+                throw new IOException("Удаление подтверждено в БД; требуется очистка оставшегося каталога Storage/.product-deletions. Не повторяйте удаление вслепую.", error);
             }
         }
 

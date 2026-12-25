@@ -41,8 +41,7 @@ namespace Treynessen.PagesManagement
                     if (model.PreviousPageID.HasValue)
                     {
                         usualPage.PreviousPage = db.UsualPages.FirstOrDefault(up => up.ID == model.PreviousPageID.Value);
-                        if (usualPage.PreviousPage == null)
-                            usualPage.PreviousPageID = null;
+                        usualPage.PreviousPageID = usualPage.PreviousPage?.ID;
                     }
                     if (usualPage.PreviousPage == null || usualPage.PreviousPage.RequestPath.Equals("/", StringComparison.Ordinal))
                         usualPage.RequestPath = "/";
@@ -58,8 +57,7 @@ namespace Treynessen.PagesManagement
                     if (model.PreviousPageID.HasValue)
                     {
                         categoryPage.PreviousPage = db.UsualPages.FirstOrDefault(up => up.ID == model.PreviousPageID.Value);
-                        if (categoryPage.PreviousPage == null)
-                            categoryPage.PreviousPageID = null;
+                        categoryPage.PreviousPageID = categoryPage.PreviousPage?.ID;
                     }
                     if (categoryPage.PreviousPage == null || categoryPage.PreviousPage.RequestPath.Equals("/", StringComparison.Ordinal))
                         categoryPage.RequestPath = "/";

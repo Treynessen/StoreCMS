@@ -19,7 +19,8 @@ namespace Treynessen.Controllers
                 return Redirect($"{HttpContext.Request.Path}?pageID={(int)AdminPanelPages.Categories}");
             HttpContext.Items["itemID"] = itemID.Value;
             HttpContext.Items["categoryName"] = category.PageName.ToLower();
-            return View("CategoriesAndProducts/CategoryProducts", db.ProductPages.AsNoTracking().Where(pp => pp.PreviousPageID == category.ID).ToList());
+            return View("CategoriesAndProducts/CategoryProducts", db.ProductPages.AsNoTracking()
+                .Where(pp => pp.PreviousPageID == category.ID).OrderBy(pp => pp.ID).ToList());
         }
     }
 }

@@ -1,0 +1,21 @@
+[Unit]
+Description=StoreCMS (.NET 10)
+Wants=postgresql@18-main.service
+After=postgresql@18-main.service
+
+[Service]
+Type=exec
+User=storecms
+Group=storecms
+WorkingDirectory=/opt/storecms
+ExecStart=/usr/bin/dotnet /opt/storecms/StoreCMS.dll
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+Restart=always
+RestartSec=10s
+ProtectSystem=strict
+PrivateTmp=yes
+ReadWritePaths=/opt/storecms/Settings /opt/storecms/Storage /opt/storecms/App_Data /opt/storecms/Logs /opt/storecms/Views/Templates /opt/storecms/Views/Chunks
+
+[Install]
+WantedBy=multi-user.target

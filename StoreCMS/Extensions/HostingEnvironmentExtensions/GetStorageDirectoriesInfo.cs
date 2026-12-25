@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting;
+using Treynessen.ImagesManagement;
 
 namespace Treynessen.Extensions
 {
@@ -13,6 +14,7 @@ namespace Treynessen.Extensions
                 storageDirectoriesInfo = new DirectoryInfo[]
                 {
                     new DirectoryInfo(GetStorageFolderFullPath(env), true, true),
+                    new DirectoryInfo($"{GetStorageFolderFullPath(env)}{ProductDeletionFiles.StagingDirectoryName}/", false, false),
                     new DirectoryInfo(GetImagesFolderFullPath(env), true, true),
                     new DirectoryInfo(GetProductsImagesFolderFullPath(env), false, false),
                     new DirectoryInfo(GetStylesFolderFullPath(env), true, true),

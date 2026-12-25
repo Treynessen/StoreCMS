@@ -16,6 +16,7 @@ using Treynessen.Middlewares;
 using Treynessen.Localization;
 using Treynessen.LogManagement;
 using Treynessen.Database.Context;
+using Treynessen.ImagesManagement;
 using Treynessen.RequestManagement;
 using Treynessen.SettingsManagement;
 
@@ -97,6 +98,12 @@ public class Startup
         }
         loggerFactory.AddFile(env.GetLogsFolderFullPath(), "errors.log", httpContextAccessor);
         app.UseForwardedHeaders();
+        app.Map("/" + ProductDeletionFiles.StagingDirectoryName,
+            staging => staging.Run(context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return System.Threading.Tasks.Task.CompletedTask;
+            }));
         app.UseSitemap();
         app.UseForcedGarbageCollection();
         app.UseStaticFiles(new StaticFileOptions() { OnPrepareResponse = sfr => sfr.Context.Response.Headers.Add("Cache-Control", "private, max-age=604800") });

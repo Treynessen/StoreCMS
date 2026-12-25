@@ -1,4 +1,5 @@
 using Treynessen.Extensions;
+using Treynessen.FileManagerManagement;
 using Treynessen.ImagesManagement;
 using Xunit;
 
@@ -9,8 +10,8 @@ namespace StoreCMS.ComponentTests;
 public sealed class ProductDeletionTests : FileTest
 {
     private string Product(int id) => Write($"Storage/images/products/{id}/image.jpg", "image-" + id);
-    private string[] Staged() => Directory.Exists(Path.Combine(Root, "App_Data/product-deletions"))
-        ? Directory.GetFiles(Path.Combine(Root, "App_Data/product-deletions"), "*", SearchOption.AllDirectories) : [];
+    private string[] Staged() => Directory.Exists(Path.Combine(Root, "Storage/.product-deletions"))
+        ? Directory.GetFiles(Path.Combine(Root, "Storage/.product-deletions"), "*", SearchOption.AllDirectories) : [];
 
     [Fact]
     public void ConfirmedDeletionCleansOnlyStagedProductsAndCanRepeat()
@@ -52,6 +53,28 @@ public sealed class ProductDeletionTests : FileTest
     }
 
     [Fact]
+    public void StagingPreservesAnEmptyDirectoryOnRollbackAndKeepsItPrivate()
+    {
+        string source = Path.Combine(Root, "Storage/images/products/41");
+        Directory.CreateDirectory(source);
+        using var files = new ProductDeletionFiles(Env);
+        files.Stage(41);
+        string staging = Path.Combine(Root, "Storage/.product-deletions");
+        string operation = Assert.Single(Directory.GetDirectories(staging));
+        Assert.False(FileManagerManagementFunctions.HasAccessToFolder(
+            staging.Replace('\\', '/') + "/", Env));
+        Assert.False(Directory.Exists(source));
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(operation, "41")));
+        files.Restore(new IOException("Синтетический отказ SQL."));
+        Assert.True(Directory.Exists(source));
+        Assert.Empty(Directory.GetFileSystemEntries(staging));
+        files.Stage(41);
+        files.DeleteCommitted();
+        Assert.False(Directory.Exists(source));
+        Assert.Empty(Directory.GetFileSystemEntries(staging));
+    }
+
+    [Fact]
     public void DisposeDoesNotCompensateUnknownCommit()
     {
         string path = Product(41);
@@ -65,7 +88,7 @@ public sealed class ProductDeletionTests : FileTest
     {
         string source = Product(41);
         string unrelated = Product(42);
-        Write("App_Data/product-deletions", "препятствие");
+        Write("Storage/.product-deletions", "препятствие");
         using var files = new ProductDeletionFiles(Env);
         Assert.Throws<IOException>(() => files.Stage(41));
         Assert.Equal("image-41", File.ReadAllText(source));

@@ -35,7 +35,10 @@ namespace Treynessen.ImagesManagement
             // [Комментарий ИИ-агента]: Проверяем канонический путь до чтения файла, метаданных и создания производных.
             if (canonical.Length <= storageRoot.Length
                 || !canonical.StartsWith(storageRoot, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return;
-            pathToImage = (itsFullPath ? canonical : canonical.Substring(storageRoot.Length)).Replace('\\', '/');
+            string relative = canonical.Substring(storageRoot.Length);
+            if (relative.StartsWith(ProductDeletionFiles.StagingDirectoryName + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase)) return;
+            pathToImage = (itsFullPath ? canonical : relative).Replace('\\', '/');
             if (pathToImage[pathToImage.Length - 1].Equals('/'))
                 return;
             pathToImageFolder = pathToImage.Substring(0, pathToImage.LastIndexOf('/') + 1);

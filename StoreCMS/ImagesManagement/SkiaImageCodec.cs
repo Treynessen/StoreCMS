@@ -152,17 +152,26 @@ namespace Treynessen.ImagesManagement
                 using var colorSpace = SKColorSpace.CreateSrgb();
                 using var result = new SKBitmap(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul, colorSpace));
                 if (result.GetPixels() == IntPtr.Zero) throw new ImageProcessingException("Не удалось выделить память производного изображения.");
+                bool downscale = w <= Width && h <= Height && (w < Width || h < Height);
+                bool sharpenJpeg = downscale && !png;
                 using (var canvas = new SKCanvas(result))
                 using (var image = SKImage.FromBitmap(bitmap))
                 {
                     // [Комментарий ИИ-агента]: JPEG не хранит alpha; прозрачность накладывается на белый фон, PNG сохраняет alpha.
                     canvas.Clear(png ? SKColors.Transparent : SKColors.White);
-                    canvas.DrawImage(image, new SKRect(0, 0, w, h), new SKSamplingOptions(SKCubicResampler.Mitchell));
+                    var sampling = downscale
+                        ? new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)
+                        : new SKSamplingOptions(SKCubicResampler.Mitchell);
+                    canvas.DrawImage(image, new SKRect(0, 0, w, h), sampling);
                     canvas.Flush();
                 }
+                if (sharpenJpeg) SharpenJpeg(result);
                 result.SetImmutable();
                 using var encodedImage = SKImage.FromBitmap(result);
-                using var encoded = encodedImage.Encode(png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, q);
+                using var pixmap = sharpenJpeg ? result.PeekPixels() : null;
+                using var encoded = sharpenJpeg
+                    ? pixmap?.Encode(new SKJpegEncoderOptions(q, SKJpegEncoderDownsample.Downsample444, SKJpegEncoderAlphaOption.Ignore))
+                    : encodedImage.Encode(png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, q);
                 if (encoded == null) throw new ImageProcessingException("Не удалось закодировать изображение.");
                 if (encoded.Size > MaxInputBytes - 64) throw new ImageProcessingException("Результат обработки превышает 32 МиБ.");
                 WriteWithOrientation(output, encoded.AsSpan(), png, orientation);
@@ -173,6 +182,38 @@ namespace Treynessen.ImagesManagement
                 var value = Interlocked.Exchange(ref bitmap, null);
                 if (value != null) { value.Dispose(); Slots.Release(); }
             }
+        }
+
+        private static void SharpenJpeg(SKBitmap bitmap)
+        {
+            const float strength = 0.35f;
+            int width = bitmap.Width, height = bitmap.Height, stride = bitmap.RowBytes;
+            if (width < 3 || height < 3) return;
+            Span<byte> pixels = bitmap.GetPixelSpan();
+            var luma = new byte[width * height];
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int offset = y * stride + 4 * x;
+                luma[y * width + x] = (byte)((77 * pixels[offset] + 150 * pixels[offset + 1]
+                    + 29 * pixels[offset + 2] + 128) >> 8);
+            }
+
+            // [Комментарий ИИ-агента]: USM по яркости с ядром [1, 2, 1] по каждой оси. Край не обрабатываем.
+            for (int y = 1; y < height - 1; y++)
+            for (int x = 1; x < width - 1; x++)
+            {
+                int i = y * width + x, above = i - width, below = i + width;
+                int blur = luma[above - 1] + 2 * luma[above] + luma[above + 1]
+                    + 2 * luma[i - 1] + 4 * luma[i] + 2 * luma[i + 1]
+                    + luma[below - 1] + 2 * luma[below] + luma[below + 1];
+                float detail = luma[i] - blur / 16f;
+                int delta = (int)MathF.Round(Math.Clamp(detail * strength, -18f, 18f));
+                int offset = y * stride + 4 * x;
+                for (int c = 0; c < 3; c++)
+                    pixels[offset + c] = (byte)Math.Clamp(pixels[offset + c] + delta, 0, 255);
+            }
+            bitmap.NotifyPixelsChanged();
         }
 
         private static void WriteWithOrientation(Stream output, ReadOnlySpan<byte> encoded, bool png, int orientation)

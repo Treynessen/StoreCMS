@@ -63,6 +63,8 @@ namespace Treynessen.Database
                         up.RequestPath = "/";
                         up.RequestPathHash = OtherFunctions.GetHashFromString(up.RequestPath);
                         up.PreviousPage = null;
+                        up.PreviousPageID = null;
+                        up.BreadcrumbsHtml = string.Empty;
                     }
                     // Если родителем страницы является сама страница или зависимая страница, то возвращаем сообщение об ошибке
                     if (up.PreviousPage != null && PagesManagementFunctions.GetDependentPageIDs(db, up).Contains(up.PreviousPage.ID))
@@ -84,9 +86,10 @@ namespace Treynessen.Database
             }
             db.Update(editedPage);
 
-            // Обновляем все зависимые страницы, если изменилось имя страницы и/или url страницы
+            // [Комментарий ИИ-агента]: Связь с главной меняет крошки даже при прежнем URL.
             if (!editablePage.PageName.Equals(editedPage.PageName, StringComparison.InvariantCulture)
-                || !editablePage.RequestPath.Equals(editedPage.RequestPath, StringComparison.Ordinal))
+                || !editablePage.RequestPath.Equals(editedPage.RequestPath, StringComparison.Ordinal)
+                || !string.Equals(editablePage.BreadcrumbsHtml, editedPage.BreadcrumbsHtml, StringComparison.Ordinal))
             {
                 if (editedPage is UsualPage)
                 {

@@ -45,6 +45,39 @@ public sealed class ImageTagTests : FileTest
     }
 
     [Fact]
+    public void DownscaleUsesLinearMipmaps()
+    {
+        string path = Write("Storage/pattern.png");
+        using var colorSpace = SKColorSpace.CreateSrgb();
+        using var pattern = new SKBitmap(new SKImageInfo(127, 95, SKColorType.Rgba8888, SKAlphaType.Premul, colorSpace));
+        for (int y = 0; y < pattern.Height; y++)
+        for (int x = 0; x < pattern.Width; x++)
+            pattern.SetPixel(x, y, (x + 2 * y) % 7 < 2 ? SKColors.Black : SKColors.White);
+        pattern.SetImmutable();
+        using var source = SKImage.FromBitmap(pattern);
+        using (var encoded = source.Encode(SKEncodedImageFormat.Png, 100))
+        using (var file = File.Create(path))
+            encoded.SaveTo(file);
+
+        var tag = Render(new ImageTagHelper(Env) { Src = "/pattern.png", Width = 19, Height = 13 });
+        Assert.StartsWith("/pattern_19x13.png?v=", Source(tag));
+        using var actual = SKBitmap.Decode(Path.Combine(Root, "Storage/pattern_19x13.png"));
+        Assert.Equal((19, 13), (actual.Width, actual.Height));
+        Assert.Equal(RenderPixels(new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)), actual.Pixels);
+        Assert.False(RenderPixels(new SKSamplingOptions(SKCubicResampler.Mitchell)).SequenceEqual(actual.Pixels));
+
+        SKColor[] RenderPixels(SKSamplingOptions options)
+        {
+            using var expected = new SKBitmap(new SKImageInfo(19, 13, SKColorType.Rgba8888, SKAlphaType.Premul, colorSpace));
+            using var canvas = new SKCanvas(expected);
+            canvas.Clear(SKColors.Transparent);
+            canvas.DrawImage(source, new SKRect(0, 0, 19, 13), options);
+            canvas.Flush();
+            return expected.Pixels;
+        }
+    }
+
+    [Fact]
     public async Task CacheHitSkipsDecodeAndReplacementInvalidatesUsingContent()
     {
         const string relative = "images/products/42/item.jpg";

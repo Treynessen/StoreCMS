@@ -50,7 +50,7 @@ namespace Treynessen.Database
                     // [Комментарий ИИ-агента]: Файлы возвращаем только после подтверждённого rollback, не после неизвестного COMMIT.
                     if (commitAttempted) throw;
                     try { transaction.Rollback(); }
-                    catch (Exception rollback) { throw new AggregateException("Не подтверждён откат удаления товара; требуется сверка БД и App_Data/product-deletions.", failure, rollback); }
+                    catch (Exception rollback) { throw new AggregateException("Не подтверждён откат удаления товара; требуется сверка БД и Storage/.product-deletions.", failure, rollback); }
                     files.Restore(failure);
                     throw;
                 }
