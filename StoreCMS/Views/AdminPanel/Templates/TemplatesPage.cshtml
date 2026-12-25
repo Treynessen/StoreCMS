@@ -47,13 +47,13 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DeleteTemplate)">
                             <input type="hidden" name="itemID" value="@t.ID">
-                            <input id="delete-button-@t.ID" type="submit" class="action-button" value="@Html.Raw(localization.DeleteTemplate)" />
+                            <input id="delete-button-@t.ID" data-delete-kind="template" data-delete-name="@t.Name" data-delete-action="@((int)AdminPanelPages.DeleteTemplate)" type="submit" class="action-button" value="@Html.Raw(localization.DeleteTemplate)" />
                         </form>
-                        <script>
-                            document.getElementById('delete-button-@t.ID').addEventListener('click', createSendDataEventHandler('DELETE', 'delete-template-@t.ID', responseHandler ));
-                        </script>
                     }
                     </td>
                 </tr>
             }
             </table>
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteTemplate), responseHandler);
+</script>

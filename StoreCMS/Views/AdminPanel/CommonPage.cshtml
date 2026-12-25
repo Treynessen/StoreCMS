@@ -66,9 +66,19 @@
     {
     <link rel="stylesheet" type="text/css" href="@Html.Raw(Context.Items["PageStyle"])" />
     }
+    <link rel="stylesheet" href="/styles/admin_panel/delete_confirmation.css" />
     <meta name="viewport" content="width=device-width">
 </head>
 <body>
+    <dialog id="admin-delete-confirmation" role="alertdialog" aria-labelledby="admin-delete-title"
+            aria-describedby="admin-delete-message" closedby="any">
+        <h2 id="admin-delete-title"></h2>
+        <p id="admin-delete-message"></p>
+        <div class="delete-confirmation-actions">
+            <button type="button" class="delete-confirmation-cancel" autofocus>Отмена</button>
+            <button type="button" class="delete-confirmation-confirm">Удалить</button>
+        </div>
+    </dialog>
     <div class="common-container">
         <ul class="menu-block">
             @foreach (var p in pages)
@@ -88,7 +98,8 @@
                     <input type="hidden" name="pageID" value="@((int)AdminPanelPages.Exit)">
                     <input type="submit" id="exit-button" value="@Html.Raw(localization.Exit)">
                 </form>
-                <script src="/scripts/admin_panel/send_data.js?v=2.3.4-prg"></script>
+                <script src="/scripts/admin_panel/send_data.js?v=14e"></script>
+                <script src="/scripts/admin_panel/delete_confirmation.js"></script>
                 <script>
                     function responseFromExitRequest(request) {
                         if (request.status == 200) {

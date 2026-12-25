@@ -47,13 +47,13 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DeleteChunk)">
                             <input type="hidden" name="itemID" value="@t.ID">
-                            <input id="delete-button-@t.ID" type="submit" class="action-button" value="@Html.Raw(localization.DeleteChunk)" />
+                            <input id="delete-button-@t.ID" data-delete-kind="chunk" data-delete-name="@t.Name" data-delete-action="@((int)AdminPanelPages.DeleteChunk)" type="submit" class="action-button" value="@Html.Raw(localization.DeleteChunk)" />
                         </form>
-                        <script>
-                            document.getElementById('delete-button-@t.ID').addEventListener('click', createSendDataEventHandler('DELETE', 'delete-chunk-@t.ID', responseHandler));
-                        </script>
                     }
                     </td>
                 </tr>
             }
             </table>
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteChunk), responseHandler);
+</script>

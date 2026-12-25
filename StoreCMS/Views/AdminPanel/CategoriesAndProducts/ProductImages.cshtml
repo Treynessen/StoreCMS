@@ -51,6 +51,7 @@
                         errorHandler();
                     }
                 }
+                registerAdminDeletion(@((int)AdminPanelPages.DeleteProductImage), responseHandler, errorHandler);
             </script>
             }
             <div class="images-list">
@@ -70,19 +71,13 @@
                         <input type="hidden" name="itemID" value="@product?.ID">
                         <input type="hidden" name="imageName" value="@System.IO.Path.GetFileName(m)">
                         <input type="hidden" name="imageToken" value="@((Context.Items["ProductImageTokens"] as System.Collections.Generic.Dictionary<string, string>)[m])">
-                        <input id="delete-image-button-@(imageID + 1)" type="submit" value="@Html.Raw(localization.DeleteProductImage)">
+                        <input id="delete-image-button-@(imageID + 1)" data-delete-kind="product-image" data-delete-name="@System.IO.Path.GetFileName(m)" data-delete-action="@((int)AdminPanelPages.DeleteProductImage)" type="submit" value="@Html.Raw(localization.DeleteProductImage)">
                     }
                     else
                     {
                         <input type="submit" value="@Html.Raw(localization.DeleteProductImage)" disabled />
                     }
                     </form>
-                    @if (SecurityFunctions.HasAccessTo(AdminPanelPages.DeleteProductImage, user, Context))
-                    {
-                    <script>
-                        document.getElementById('delete-image-button-@(imageID + 1)').addEventListener('click', createSendDataEventHandler('DELETE', 'delete-image-@(imageID + 1)', responseHandler, errorHandler));
-                    </script>
-                    }
                 </div>
                 imageID++;
                 }

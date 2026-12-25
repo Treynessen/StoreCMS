@@ -176,12 +176,11 @@
                         <form id="delete-file-or-folder-@it" method="post" data-admin-ajax>
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DeleteFileOrFolder)" />
-                            <input type="hidden" name="path" value="@Html.Raw(f.ShortPath)" />
-                            <input id="delete-file-or-folder-button-@it" type="submit" class="delete-button" value="@Html.Raw(localization.Delete)" />
+                            <input type="hidden" name="path" value="@f.ShortPath" />
+                            <input id="delete-file-or-folder-button-@it" data-delete-kind="@(f.Type == FileManagerObjectType.Folder ? "folder" : f.Type == FileManagerObjectType.Image ? "file-image" : "file")"
+                                   data-delete-name="@f.ShortPath.Substring(f.ShortPath.LastIndexOf('>') + 1)" data-delete-action="@((int)AdminPanelPages.DeleteFileOrFolder)"
+                                   type="submit" class="delete-button" value="@Html.Raw(localization.Delete)" />
                         </form>
-                        <script>
-                            document.getElementById('delete-file-or-folder-button-@(it)').addEventListener('click', createSendDataEventHandler('DELETE', 'delete-file-or-folder-@(it)', fileOrFolderDeletionResponse));
-                        </script>
                     }
                     else
                     {
@@ -193,3 +192,6 @@
                     ++it;
                 }
             </table>
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteFileOrFolder), fileOrFolderDeletionResponse);
+</script>

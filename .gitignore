@@ -53,6 +53,7 @@
 /publish/
 /runtime/
 !/StoreCMS/Storage/scripts/admin_panel/checkbox_event_handler.js
+!/StoreCMS/Storage/scripts/admin_panel/delete_confirmation.js
 !/StoreCMS/Storage/scripts/admin_panel/insert_tab.js
 !/StoreCMS/Storage/scripts/admin_panel/send_data.js
 !/StoreCMS/Storage/scripts/admin_panel/send_file.js
@@ -62,6 +63,7 @@
 !/StoreCMS/Storage/styles/admin_panel/categories_and_products/product_images.css
 !/StoreCMS/Storage/styles/admin_panel/categories_and_products/work_with_page.css
 !/StoreCMS/Storage/styles/admin_panel/common.css
+!/StoreCMS/Storage/styles/admin_panel/delete_confirmation.css
 !/StoreCMS/Storage/styles/admin_panel/file_manager/edit_template.css
 !/StoreCMS/Storage/styles/admin_panel/file_manager/index.css
 !/StoreCMS/Storage/styles/admin_panel/login_form.css

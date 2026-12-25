@@ -144,12 +144,7 @@
                 }
                 else
                 {
-                    <input type="submit" id="delete-button-@(u.ID)" value="@Html.Raw(localization.Delete)">
-                    <script>
-                        let deleteButton_@(u.ID) = document.getElementById('delete-button-@(u.ID)');
-                        deleteButton_@(u.ID).addEventListener('click', () => { document.getElementById('pageID-@u.ID').setAttribute('value', '@((int)AdminPanelPages.DeleteUser)'); });
-                        deleteButton_@(u.ID).addEventListener('click', createSendDataEventHandler('DELETE', 'user-@(u.ID)', responseHandler, errorMsg));
-                    </script>
+                    <input type="submit" id="delete-button-@(u.ID)" data-delete-kind="user" data-delete-name="@u.Login" data-delete-action="@((int)AdminPanelPages.DeleteUser)" value="@Html.Raw(localization.Delete)">
                 }
                 </div>
             </form>
@@ -158,3 +153,6 @@
             <a href="@Context.Request.Path?pageID=@((int)AdminPanelPages.UserActions)&itemID=@u.ID" class="user-actions">@Html.Raw(localization.UserActions)</a>
             }
         }
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteUser), responseHandler, errorMsg);
+</script>

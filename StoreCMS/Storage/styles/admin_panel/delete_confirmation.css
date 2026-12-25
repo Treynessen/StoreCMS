@@ -1,0 +1,66 @@
+#admin-delete-confirmation {
+    box-sizing: border-box;
+    width: min(32rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    padding: 1.25rem;
+    border: 2px solid #c5c3c3;
+    border-radius: 5px;
+    background: #fff;
+    color: #000;
+    font: inherit;
+    overflow-wrap: anywhere;
+}
+
+#admin-delete-confirmation::backdrop {
+    background: rgb(0 0 0 / 25%);
+}
+
+#admin-delete-title {
+    margin: 0 0 .75rem;
+    font-size: 1.4rem;
+}
+
+#admin-delete-message {
+    margin: 0 0 1.25rem;
+    font-size: 1.2rem;
+    line-height: 1.4;
+}
+
+#admin-delete-confirmation .delete-confirmation-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    width: min(100%, 16rem);
+    margin-left: auto;
+}
+
+#admin-delete-confirmation button {
+    border: none;
+    border-radius: 5px;
+    font: inherit;
+    font-size: 1.4rem;
+    padding: .8vh;
+    color: inherit;
+    cursor: pointer;
+}
+
+#admin-delete-confirmation button:focus-visible {
+    outline: 2px solid #00599e;
+    outline-offset: 2px;
+}
+
+#admin-delete-confirmation .delete-confirmation-cancel {
+    background: #dadada;
+}
+
+#admin-delete-confirmation .delete-confirmation-cancel:hover {
+    background: #c5c3c3;
+}
+
+#admin-delete-confirmation .delete-confirmation-confirm {
+    background: #00c0ff;
+}
+
+#admin-delete-confirmation .delete-confirmation-confirm:hover {
+    background: #00a8ff;
+}

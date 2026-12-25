@@ -51,13 +51,13 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DeletePage)" />
                             <input type="hidden" name="itemID" value="@p.ID">
-                            <input id="delete-page-button-@p.ID" type="submit" class="action-button" value="@Html.Raw(localization.DeletePage)" />
+                            <input id="delete-page-button-@p.ID" data-delete-kind="page" data-delete-name="@p.PageName" data-delete-action="@((int)AdminPanelPages.DeletePage)" type="submit" class="action-button" value="@Html.Raw(localization.DeletePage)" />
                         </form>
-                        <script>
-                            document.getElementById('delete-page-button-@p.ID').addEventListener('click', createSendDataEventHandler('DELETE', 'delete-page-@p.ID', responseHandler));
-                        </script>
                 }
                     </td>
                 </tr>
     }
             </table>
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeletePage), responseHandler);
+</script>

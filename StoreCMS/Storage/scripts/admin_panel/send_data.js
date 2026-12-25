@@ -96,36 +96,40 @@ function handleAdminPanelHttpResponse(request, formElement, responseHandler, suc
 function createSendDataEventHandler(requestMethod, formId, responseHandler, validationErrorHandler, successStatus = 200) {
     return function (e) {
         e.preventDefault();
-        let formElement = document.getElementById(formId);
-        if (formElement.checkValidity()) {
-            let formData = new FormData();
-            let searchString = ''; // Для GET-методов
-            let isGetMethod = requestMethod.toLowerCase() == 'get';
-            for (let element of formElement.elements) {
-                if (element.name === '__RequestVerificationToken' && isGetMethod) continue;
-                if (isGetMethod) {
-                    if (searchString == '')
-                        searchString = '?' + element.name + '=' + element.value;
-                    else searchString += '&' + element.name + '=' + element.value;
-                }
-                else formData.append(element.name, element.value);
+        sendAdminPanelData(requestMethod, document.getElementById(formId), responseHandler, validationErrorHandler, successStatus);
+    };
+}
+
+function sendAdminPanelData(requestMethod, formElement, responseHandler, validationErrorHandler, successStatus, pageId) {
+    if (formElement.checkValidity()) {
+        let formData = new FormData();
+        let searchString = ''; // Для GET-методов
+        let isGetMethod = requestMethod.toLowerCase() == 'get';
+        for (let element of formElement.elements) {
+            if (element.name === '__RequestVerificationToken' && isGetMethod) continue;
+            if (isGetMethod) {
+                if (searchString == '')
+                    searchString = '?' + element.name + '=' + element.value;
+                else searchString += '&' + element.name + '=' + element.value;
             }
-            let request = new XMLHttpRequest();
-            request.method = requestMethod.toLowerCase();
-            try {
-                request.open(requestMethod, location.origin + location.pathname + searchString, false);
-                if (request.method === 'post') request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-                if (!setAdminPanelCsrfHeader(request, requestMethod)) return;
-                request.send(formData);
-            }
-            catch (error) {
-                showAdminPanelHttpError(null, formElement);
-                return;
-            }
-            handleAdminPanelHttpResponse(request, formElement, responseHandler, successStatus);
+            else formData.append(element.name, element.value);
         }
-        else if (typeof validationErrorHandler === 'function') {
-            validationErrorHandler(formElement);
+        if (pageId !== undefined) formData.set("pageID", pageId);
+        let request = new XMLHttpRequest();
+        request.method = requestMethod.toLowerCase();
+        try {
+            request.open(requestMethod, location.origin + location.pathname + searchString, false);
+            if (request.method === 'post') request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            if (!setAdminPanelCsrfHeader(request, requestMethod)) return;
+            request.send(formData);
         }
+        catch (error) {
+            showAdminPanelHttpError(null, formElement);
+            return;
+        }
+        handleAdminPanelHttpResponse(request, formElement, responseHandler, successStatus);
+    }
+    else if (typeof validationErrorHandler === 'function') {
+        validationErrorHandler(formElement);
     }
 }

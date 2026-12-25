@@ -116,12 +116,7 @@
             }
             @if (SecurityFunctions.HasAccessTo(AdminPanelPages.DeleteUserType, user, Context) && userType.ID != systemTypeId)
             {
-                <input type="submit" id="delete-user-type-button-@userType.ID" value="@Html.Raw(localization.Delete)">
-                            <script>
-                                let deleteButton_@(userType.ID) = document.getElementById('delete-user-type-button-@(userType.ID)');
-                                deleteButton_@(userType.ID).addEventListener('click', () => { document.getElementById('pageID-@userType.ID').setAttribute('value', '@((int)AdminPanelPages.DeleteUserType)'); });
-                                deleteButton_@(userType.ID).addEventListener('click', createSendDataEventHandler('DELETE', 'user-type-@(userType.ID)', responseFromDeleting, errorMsg));
-                            </script>
+                <input type="submit" id="delete-user-type-button-@userType.ID" data-delete-kind="user-type" data-delete-name="@userType.Name" data-delete-action="@((int)AdminPanelPages.DeleteUserType)" value="@Html.Raw(localization.Delete)">
             }
             else
             {
@@ -130,3 +125,6 @@
                         </div>
                     </form>
 }
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteUserType), responseFromDeleting, errorMsg);
+</script>

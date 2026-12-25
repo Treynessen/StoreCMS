@@ -64,13 +64,13 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DeleteCategory)">
                                 <input type="hidden" name="itemID" value="@c.ID">
-                                <input id="delete-category-button-@c.ID" type="submit" class="action-button" value="@Html.Raw(localization.DeleteCategory)" />
+                                <input id="delete-category-button-@c.ID" data-delete-kind="category" data-delete-name="@c.PageName" data-delete-action="@((int)AdminPanelPages.DeleteCategory)" type="submit" class="action-button" value="@Html.Raw(localization.DeleteCategory)" />
                             </form>
-                            <script>
-                                document.getElementById('delete-category-button-@c.ID').addEventListener('click', createSendDataEventHandler('DELETE', 'delete-category-@c.ID', responseHandler));
-                            </script>
                 }
                         </td>
                     </tr>
     }
                 </table>
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteCategory), responseHandler);
+</script>

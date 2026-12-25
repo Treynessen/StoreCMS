@@ -89,12 +89,7 @@
                 }
                 @if (SecurityFunctions.HasAccessTo(AdminPanelPages.DeleteRedirection, user, Context))
                 {
-    <input type="submit" id="delete-button-@pair.ID" value="@Html.Raw(localization.Delete)">
-                    <script>
-                        let deleteButton_@(pair.ID) = document.getElementById('delete-button-@(pair.ID)');
-                        deleteButton_@(pair.ID).addEventListener('click', () => { document.getElementById('pageID-@pair.ID').setAttribute('value', '@((int)AdminPanelPages.DeleteRedirection)'); });
-                        deleteButton_@(pair.ID).addEventListener('click', createSendDataEventHandler('DELETE', 'redirection-@(pair.ID)', responseFromDeleting, errorMsg));
-                    </script>
+    <input type="submit" id="delete-button-@pair.ID" data-delete-kind="redirection" data-delete-name="@($"{pair.RequestPath} → {pair.RedirectionPath}")" data-delete-action="@((int)AdminPanelPages.DeleteRedirection)" value="@Html.Raw(localization.Delete)">
                             
                 }
                 else
@@ -104,3 +99,6 @@
                 </div>
             </form>       
             }
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteRedirection), responseFromDeleting, errorMsg);
+</script>

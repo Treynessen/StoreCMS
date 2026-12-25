@@ -89,12 +89,7 @@
             }
             @if (SecurityFunctions.HasAccessTo(AdminPanelPages.DeleteSynonymForString, user, Context))
             {
-                <input type="submit" id="delete-button-@pair.ID" value="@Html.Raw(localization.Delete)">
-                            <script>
-                                let deleteButton_@(pair.ID) = document.getElementById('delete-button-@(pair.ID)');
-                                deleteButton_@(pair.ID).addEventListener('click', () => { document.getElementById('pageID-@pair.ID').setAttribute('value', '@((int)AdminPanelPages.DeleteSynonymForString)'); });
-                                deleteButton_@(pair.ID).addEventListener('click', createSendDataEventHandler('DELETE', 'synonym-for-string-@(pair.ID)', responseFromDeleting, errorMsg));
-                            </script>
+                <input type="submit" id="delete-button-@pair.ID" data-delete-kind="synonym" data-delete-name="@($"{pair.String} → {pair.Synonym}")" data-delete-action="@((int)AdminPanelPages.DeleteSynonymForString)" value="@Html.Raw(localization.Delete)">
             }
             else
             {
@@ -103,3 +98,6 @@
                         </div>
                     </form>
 }
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteSynonymForString), responseFromDeleting, errorMsg);
+</script>
