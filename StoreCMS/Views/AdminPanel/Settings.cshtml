@@ -18,14 +18,14 @@
         searchPageTemplateId = Convert.ToInt32(configuration.GetConfigValue("SearchPageSettings:SearchPageTemplateId"));
         searchPageTemplateId = templates.FirstOrDefault(t => t.ID == searchPageTemplateId.Value) != null ? searchPageTemplateId : null;
     }
-    catch (FormatException) { }
+    catch (FormatException error) { Treynessen.TemplatesManagement.RazorDiagnostics.PageTemplateSettingInvalid(Context, true, error); }
     int? pageNotFoundTemplateId = null;
     try
     {
         pageNotFoundTemplateId = Convert.ToInt32(configuration.GetConfigValue("PageNotFoundSettings:PageNotFoundTemplateId"));
         pageNotFoundTemplateId = templates.FirstOrDefault(t => t.ID == pageNotFoundTemplateId.Value) != null ? pageNotFoundTemplateId : null;
     }
-    catch (FormatException) { }
+    catch (FormatException error) { Treynessen.TemplatesManagement.RazorDiagnostics.PageTemplateSettingInvalid(Context, false, error); }
     List<KeyValuePair<AdminPanelPages, IHtmlContent>> settingList = new List<KeyValuePair<AdminPanelPages, IHtmlContent>>()
 {
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.MainPage, Html.Raw(localization.AccessLevelToAdminPanel)),

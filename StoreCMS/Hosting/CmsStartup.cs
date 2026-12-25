@@ -9,10 +9,12 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Treynessen.Security.Installation.Automatic;
 using Treynessen.Security.Installation.Bootstrap;
 using Treynessen.SettingsManagement;
+using Treynessen.LogManagement;
 
 namespace Treynessen.Hosting;
 
@@ -24,13 +26,28 @@ public sealed class CmsStartupException : Exception
 
 public static class CmsStartup
 {
-    public static IHostBuilder CreateHostBuilder(string[] args) => Host.CreateDefaultBuilder(args)
+    public static IHostBuilder CreateHostBuilder(string[] args) => CreateHostBuilder(args, null);
+
+    internal static IHostBuilder CreateHostBuilder(string[] args, TechnicalJournal journal) => Host.CreateDefaultBuilder(args)
+        .ConfigureLogging((context, logging) =>
+        {
+            logging.ClearProviders();
+            logging.AddFilter<TechnicalLoggerProvider>((_, level) => level >= LogLevel.Information);
+            journal?.Attach(context.HostingEnvironment.ContentRootPath);
+            logging.Services.AddSingleton<ILoggerProvider>(_ =>
+            {
+                var active = journal ?? new TechnicalJournal();
+                active.Attach(context.HostingEnvironment.ContentRootPath);
+                return new TechnicalLoggerProvider(active, ownsJournal: journal == null);
+            });
+        })
         .ConfigureServices((context, services) =>
         {
             // [Комментарий ИИ-агента]: Imports готовы до настройки Razor и запуска установки, HTTP и фоновых служб.
             try { RazorViewImports.Initialize(context.HostingEnvironment.ContentRootPath); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
+                TechnicalLog.Mark(error, Operation.RazorImports, FailureStage.Publish);
                 throw new CmsStartupException("RazorViewImportsInitializationFailed/" + error.GetType().Name, error);
             }
             services.AddDataProtection()
@@ -46,9 +63,14 @@ public static class CmsStartup
     {
         token.ThrowIfCancellationRequested();
         using var scope = services.CreateScope();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("StoreCMS.Startup");
         ConfigurationHandler configuration;
         try { configuration = scope.ServiceProvider.GetRequiredService<ConfigurationHandler>(); }
-        catch (Exception) { throw new CmsStartupException("ConfigurationUnavailable"); }
+        catch (Exception error)
+        {
+            TechnicalLog.Mark(error, Operation.ReadConfiguration, FailureStage.Read);
+            throw new CmsStartupException("ConfigurationUnavailable", error);
+        }
         string connectionString = ValidateConfiguration(configuration);
         string language = configuration.GetConfigValue("LanguageSettings:CurrentLanguage");
         if (language != null)
@@ -59,38 +81,56 @@ public static class CmsStartup
                 CultureInfo.CurrentCulture = culture;
                 CultureInfo.DefaultThreadCurrentCulture = culture;
             }
-            catch (CultureNotFoundException) { }
+            catch (CultureNotFoundException error)
+            {
+                logger.Record(LogLevel.Warning, new TechnicalEvent(TechnicalCode.ConfigurationFallback,
+                    Operation.ReadConfiguration, FailureStage.ConfigureCulture), error);
+            }
         }
-        return InitializeDatabaseAsync(connectionString, token);
+        return InitializeDatabaseAsync(connectionString, logger, token);
     }
 
-    private static async Task InitializeDatabaseAsync(string connectionString, CancellationToken token)
+    private static async Task InitializeDatabaseAsync(string connectionString, ILogger logger, CancellationToken token)
     {
         // [Комментарий ИИ-агента]: Согласованная автоматическая установка использует прежние receipt/marker и не восстанавливает завершённую установку.
         var result = await AutomaticPostgreSqlInstallation.RunAsync(connectionString,
             InitialInstallationPermission.AllowInitialInstallation, token,
             initialPassword: Environment.GetEnvironmentVariable("STORECMS_INITIAL_ADMIN_PASSWORD"));
         token.ThrowIfCancellationRequested();
-        if (!result.CanStart) throw new CmsStartupException(result.Code + (result.DiagnosticCode == null ? "" : "/" + result.DiagnosticCode));
-        Console.WriteLine("Состояние установки StoreCMS: " + result.Code);
+        if (!result.CanStart)
+        {
+            var failure = new CmsStartupException(result.Code + (result.DiagnosticCode == null ? "" : "/" + result.DiagnosticCode), result.Failure);
+            TechnicalLog.Mark(failure, Operation.Install, FailureStage.Validate, result.CommitOutcome);
+            throw failure;
+        }
+        logger.Record(LogLevel.Information, new TechnicalEvent(result.Code == "InstallationCompleted"
+            ? TechnicalCode.InstallationCompleted : TechnicalCode.InstallationPreserved, Operation.Install,
+            CommitOutcome: result.Code == "InstallationCompleted" ? CommitOutcome.Committed : CommitOutcome.Unspecified));
     }
 
     public static string ValidateConfiguration(ConfigurationHandler configuration)
     {
         if (!string.Equals(configuration.DbConfiguration["Database"], "PostgreSQL", StringComparison.OrdinalIgnoreCase))
-            throw new CmsStartupException("PostgreSqlProviderRequired");
+            throw InvalidConfiguration("PostgreSqlProviderRequired");
         string value = configuration.DbConfiguration["ConnectionString"];
-        if (string.IsNullOrWhiteSpace(value)) throw new CmsStartupException("ConnectionStringRequired");
+        if (string.IsNullOrWhiteSpace(value)) throw InvalidConfiguration("ConnectionStringRequired");
         try
         {
             var settings = new NpgsqlConnectionStringBuilder(value);
             if (!IPAddress.TryParse(settings.Host, out _) || string.IsNullOrWhiteSpace(settings.Username)
                 || !Regex.IsMatch(settings.Database ?? "", "^[a-zA-Z_][a-zA-Z0-9_]{0,62}$")
                 || settings.Database is "postgres" or "template0" or "template1")
-                throw new CmsStartupException("ExplicitTargetRequired");
+                throw InvalidConfiguration("ExplicitTargetRequired");
         }
         catch (CmsStartupException) { throw; }
-        catch (Exception) { throw new CmsStartupException("InvalidConnectionConfiguration"); }
+        catch (Exception error) { throw InvalidConfiguration("InvalidConnectionConfiguration", error); }
         return value;
+    }
+
+    private static CmsStartupException InvalidConfiguration(string code, Exception error = null)
+    {
+        var failure = new CmsStartupException(code, error);
+        TechnicalLog.Mark(failure, Operation.ValidateConnection, FailureStage.Validate);
+        return failure;
     }
 }

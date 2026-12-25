@@ -9,6 +9,7 @@ using Treynessen.Database.Context;
 using Treynessen.Functions;
 using Treynessen.PagesManagement;
 using Treynessen.Database.Entities;
+using Treynessen.LogManagement;
 
 namespace Treynessen.Controllers
 {
@@ -28,18 +29,20 @@ namespace Treynessen.Controllers
             Visitor visitor = null;
             // Если в кукисах пользователя хранится информация о последнем заходе, тогда проверяем её
             // Если она равна текущей дате, тогда выполняем поиск посетителя по ID
-            if (HttpContext.Request.Cookies.ContainsKey("visitor_id"))
+            if (int.TryParse(HttpContext.Request.Cookies["visitor_id"], out int visitorID))
             {
                 try
                 {
-                    int visitorID = Convert.ToInt32(HttpContext.Request.Cookies["visitor_id"]);
                     visitor = db.Visitors.FirstOrDefault(v => v.ID == visitorID);
                 }
-                catch { }
+                catch (Exception error) when (!HttpContext.RequestAborted.IsCancellationRequested)
+                {
+                    RecordStatisticsFailure(pageID, FailureStage.Read, error);
+                }
             }
             // Если у пользователя нет информации о последнем визите или, если его ID не был найден в БД, тогда
             // ищем пользователя по IP
-            if (visitor == null && correctUserAgents.IsMatch(HttpContext.Request.Headers["User-Agent"]))
+            if (visitor == null && correctUserAgents.IsMatch(HttpContext.Request.Headers.UserAgent.ToString()))
             {
                 string ip = HttpContext.Connection.RemoteIpAddress.ToString();
                 int ipStringHash = OtherFunctions.GetHashFromString(ip);
@@ -57,15 +60,16 @@ namespace Treynessen.Controllers
                     db.Visitors.Add(visitor);
                     try
                     {
-                        // Если тут возникнет исключение, тогда в лог ошибок будет сделана соответствующая запись
                         db.SaveChanges();
                     }
-                    catch (DbUpdateException)
+                    catch (DbUpdateException error)
                     {
                         // При одновременных запросах от одного пользователя может быть произведено одновременное добавление посетителя в БД,
                         // поэтому, если выбивает исключение, то отменяем добавление посетителя и производим ещё один поиск в БД
                         db.Entry(visitor).State = EntityState.Detached;
                         visitor = db.Visitors.FirstOrDefault(v => v.IPStringHash == ipStringHash && v.IPAdress == ip);
+                        if (!TechnicalLog.IsDatabaseConflict(error) || visitor == null)
+                            RecordStatisticsFailure(pageID, FailureStage.DatabaseWrite, error);
                     }
                 }
                 DateTime dtNow = DateTime.Now;

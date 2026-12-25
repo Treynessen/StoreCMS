@@ -35,13 +35,12 @@ namespace Treynessen.ImagesManagement
                     using (Stream input = file.OpenReadStream())
                         decoded = SkiaImageCodec.Load(input);
                 }
-                catch (ImageProcessingException error)
+                catch (Exception error) when (error is ImageProcessingException or ArgumentException)
                 {
-                    context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("StoreCMS.Images")
-                        .LogWarning("Изображение отклонено: {Reason}", error.Message);
+                    TechnicalLog.For(context, "StoreCMS.Images").Record(LogLevel.Information,
+                        new TechnicalEvent(TechnicalCode.ImageRejected, Operation.UploadImage, FailureStage.Decode, ObjectId: itemID), error);
                     return;
                 }
-                catch (ArgumentException) { return; }
                 using (var source = decoded)
                 {
                     using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -72,7 +71,16 @@ namespace Treynessen.ImagesManagement
                     successfullyUploaded = true;
                 }
             }
-            catch (NotSupportedException) { }
+            catch (NotSupportedException error)
+            {
+                TechnicalLog.For(context, "StoreCMS.Images").Record(LogLevel.Warning,
+                    new TechnicalEvent(TechnicalCode.ImageRejected, Operation.UploadImage, FailureStage.Publish, ObjectId: itemID), error);
+            }
+            catch (Exception error)
+            {
+                TechnicalLog.Mark(error, Operation.UploadImage, FailureStage.Publish);
+                throw;
+            }
             finally
             {
                 if (File.Exists(temporary)) File.Delete(temporary);

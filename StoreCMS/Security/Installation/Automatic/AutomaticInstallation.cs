@@ -2,11 +2,16 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Treynessen.Database;
+using Treynessen.LogManagement;
 using Treynessen.Security.Installation.Bootstrap;
 
 namespace Treynessen.Security.Installation.Automatic;
 
-public sealed record AutomaticInstallationResult(bool CanStart, string Code, string DiagnosticCode = null);
+public sealed record AutomaticInstallationResult(bool CanStart, string Code, string DiagnosticCode = null)
+{
+    internal Exception Failure { get; init; }
+    internal CommitOutcome CommitOutcome { get; init; }
+}
 internal enum DatabaseStage { Missing, CreatedByInstaller, SchemaReady, Existing, Empty }
 internal interface IAutomaticInstallationBackend : IAsyncDisposable
 {
@@ -59,13 +64,24 @@ internal sealed class AutomaticInstallationCoordinator
             operation = "BootstrapOutcomeUnconfirmed";
             var bootstrap = await backend.BootstrapAsync(initialPassword, token);
             if (bootstrap.State is not (BootstrapState.InstallationCompleted or BootstrapState.AlreadyInstalled))
-                return new(false, bootstrap.Code);
+                return new(false, bootstrap.Code)
+                {
+                    Failure = bootstrap.Failure,
+                    CommitOutcome = bootstrap.RollbackConfirmed == true ? CommitOutcome.RolledBack
+                        : bootstrap.State == BootstrapState.UnknownCommitOutcome || bootstrap.RollbackConfirmed == false ? CommitOutcome.Unknown
+                        : CommitOutcome.NotAttempted
+                };
             return new(true, "InstallationCompleted");
         }
         catch (Exception error)
         {
             // [Комментарий ИИ-агента]: При неизвестном исходе нет повторения или удаления; наружу не попадает текст исключения с реквизитами.
-            return new(false, operation, error.GetType().Name + (error is Npgsql.PostgresException pg ? "/" + pg.SqlState : ""));
+            return new(false, operation, error.GetType().Name + (error is Npgsql.PostgresException pg ? "/" + pg.SqlState : ""))
+            {
+                Failure = error,
+                CommitOutcome = operation is "CreateDatabaseOutcomeUnconfirmed" or "SchemaOutcomeUnconfirmed" or "BootstrapOutcomeUnconfirmed"
+                    ? CommitOutcome.Unknown : CommitOutcome.NotAttempted
+            };
         }
     }
 }
@@ -84,6 +100,6 @@ public static class AutomaticPostgreSqlInstallation
             await using var backend = new NpgsqlAutomaticInstallationBackend(connectionString);
             return await new AutomaticInstallationCoordinator(backend).RunAsync(deadline.Token, initialPassword);
         }
-        catch (Exception) { return new(false, "InstallationUnavailable"); }
+        catch (Exception error) { return new(false, "InstallationUnavailable") { Failure = error }; }
     }
 }

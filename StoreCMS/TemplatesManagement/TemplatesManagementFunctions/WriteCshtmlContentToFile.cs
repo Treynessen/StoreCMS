@@ -1,5 +1,7 @@
 ﻿using System.IO;
 
+using Treynessen.LogManagement;
+
 namespace Treynessen.TemplatesManagement
 {
     using System;
@@ -89,6 +91,7 @@ namespace Treynessen.TemplatesManagement
                     catch (Exception exception)
                     {
                         primaryException = exception;
+                        TechnicalLog.Mark(exception, Operation.WriteView, FailureStage.Publish);
                         throw;
                     }
                     finally

@@ -2,12 +2,18 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Treynessen.Hosting;
+using Treynessen.LogManagement;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 public class Program
 {
     public static async Task<int> Main(string[] args)
     {
         using var cancellation = new CancellationTokenSource();
+        using var journal = new TechnicalJournal();
+        var phase = Operation.BuildHost;
         ConsoleCancelEventHandler cancel = (_, eventArgs) =>
         {
             eventArgs.Cancel = true;
@@ -16,25 +22,33 @@ public class Program
         Console.CancelKeyPress += cancel;
         try
         {
-            using var host = CleanupHost.Create(CmsStartup.CreateHostBuilder(args).Build());
+            journal.Record("StoreCMS.Startup", LogLevel.Information, default,
+                new TechnicalEvent(TechnicalCode.Starting, Operation.BuildHost), durableStartupSignal: true);
+            using var host = CleanupHost.Create(CmsStartup.CreateHostBuilder(args, journal).Build());
+            var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+            using var ready = lifetime.ApplicationStarted.Register(() => journal.Record("StoreCMS.Startup", LogLevel.Information,
+                default, new TechnicalEvent(TechnicalCode.Ready, Operation.StartHost)));
+            using var stopping = lifetime.ApplicationStopping.Register(() => phase = Operation.StopHost);
+            phase = Operation.Install;
             await CmsStartup.InitializeAsync(host.Services, cancellation.Token);
             // [Комментарий ИИ-агента]: Установка подтверждается до открытия HTTP и запуска фоновой службы.
+            phase = Operation.StartHost;
             await Microsoft.Extensions.Hosting.HostingAbstractionsHostExtensions.RunAsync(host, cancellation.Token);
+            journal.Record("StoreCMS.Startup", LogLevel.Information, default,
+                new TechnicalEvent(TechnicalCode.Stopped, Operation.StopHost));
             return 0;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             return 130;
         }
-        catch (CmsStartupException error)
+        catch (Exception error)
         {
-            Console.Error.WriteLine("Запуск StoreCMS остановлен: " + error.Code);
-            return 1;
-        }
-        catch (Exception)
-        {
-            // [Комментарий ИИ-агента]: Исключение конфигурации может содержать секрет; наружу выдаётся только безопасный код.
-            Console.Error.WriteLine("Запуск StoreCMS остановлен: StartupUnavailable");
+            var data = TechnicalLog.WithFailureContext(new TechnicalEvent(TechnicalCode.StartupFailed, phase), error);
+            if (error is CmsStartupException startupError
+                && Enum.TryParse<StartupReason>(startupError.Code.Split('/')[0], out var reason) && Enum.IsDefined(reason))
+                data = data with { Reason = reason };
+            journal.Record("StoreCMS.Startup", LogLevel.Critical, default, data, error, durableStartupSignal: true);
             return 1;
         }
         finally

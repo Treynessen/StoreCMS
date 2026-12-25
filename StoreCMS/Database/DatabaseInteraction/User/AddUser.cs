@@ -49,8 +49,9 @@ namespace Treynessen.Database
             {
                 db.Users.Add(user);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException error)
             {
+                TechnicalLog.RecordAdminFailure(context, Operation.CreateUser, error, CommitOutcome.NotAttempted, 409);
                 statusCode = 409;
                 return;
             }

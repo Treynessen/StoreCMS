@@ -89,16 +89,31 @@ namespace Treynessen.Database
                     catch (Exception failure)
                     {
                         // [Комментарий ИИ-агента]: Неизвестный исход COMMIT требует независимой сверки; файлы не откатываем вслепую.
-                        if (commitAttempted) throw;
+                        if (commitAttempted)
+                        {
+                            TechnicalLog.Mark(failure, Operation.EditProduct, FailureStage.Commit, CommitOutcome.Unknown);
+                            throw;
+                        }
                         var errors = new List<Exception> { failure };
                         try { transaction.Rollback(); }
-                        catch (Exception rollback) { throw new AggregateException("Не подтверждён откат БД; требуется сверка товара и файлов.", failure, rollback); }
+                        catch (Exception rollback)
+                        {
+                            var error = new AggregateException("Не подтверждён откат БД; требуется сверка товара и файлов.", failure, rollback);
+                            TechnicalLog.Mark(error, Operation.EditProduct, FailureStage.Rollback, CommitOutcome.Unknown);
+                            throw error;
+                        }
                         for (int i = moved.Count - 1; i >= 0; --i)
                         {
                             try { File.Move(moved[i].Target, moved[i].Source); }
                             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { errors.Add(error); }
                         }
-                        if (errors.Count > 1) throw new AggregateException("Не завершена компенсация EditProduct; сохраните файлы и сверьте товар и файлы.", errors);
+                        if (errors.Count > 1)
+                        {
+                            var error = new AggregateException("Не завершена компенсация EditProduct; сохраните файлы и сверьте товар и файлы.", errors);
+                            TechnicalLog.Mark(error, Operation.EditProduct, FailureStage.Compensate, CommitOutcome.RolledBack);
+                            throw error;
+                        }
+                        TechnicalLog.Mark(failure, Operation.EditProduct, FailureStage.DatabaseWrite, CommitOutcome.RolledBack);
                         throw;
                     }
                 }

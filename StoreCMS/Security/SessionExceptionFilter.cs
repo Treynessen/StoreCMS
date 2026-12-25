@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Npgsql;
+using Treynessen.LogManagement;
 
 namespace Treynessen.Security
 {
@@ -15,6 +16,7 @@ namespace Treynessen.Security
                     || postgres.SqlState == PostgresErrorCodes.DeadlockDetected
                     || postgres.SqlState == PostgresErrorCodes.SerializationFailure))
                 {
+                    TechnicalLog.RecordAdminFailure(context.HttpContext, Operation.Admin, context.Exception, status: 409);
                     context.Result = new ObjectResult("Конфликт параллельных операций. Повторите действие.") { StatusCode = 409 };
                     context.ExceptionHandled = true;
                     return;

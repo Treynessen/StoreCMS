@@ -34,7 +34,11 @@ namespace Treynessen.ImagesManagement
                 var revision = JsonSerializer.Deserialize<SourceRevision>(File.ReadAllText(path));
                 return revision?.Hash?.Length == 64 && revision.Width > 0 && revision.Height > 0 ? revision : null;
             }
-            catch (JsonException) { return null; }
+            catch (JsonException error)
+            {
+                RevisionFailure = error;
+                return null;
+            }
         }
 
         private void WriteRevision(SourceRevision revision)

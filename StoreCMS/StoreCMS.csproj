@@ -6,6 +6,7 @@
 	<MvcRazorExcludeRefAssembliesFromPublish>false</MvcRazorExcludeRefAssembliesFromPublish>
     <RootNamespace>Treynessen</RootNamespace>
     <AssemblyName>StoreCMS</AssemblyName>
+    <InformationalVersion>14A.2</InformationalVersion>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RazorCompileOnBuild>true</RazorCompileOnBuild>
     <PreserveCompilationReferences>true</PreserveCompilationReferences>
@@ -23,6 +24,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.13" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.13" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="Serilog.Sinks.File" Version="[7.0.0]" />
+    <PackageReference Include="Serilog.Sinks.Async" Version="[2.1.0]" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.153.1" />
   </ItemGroup>

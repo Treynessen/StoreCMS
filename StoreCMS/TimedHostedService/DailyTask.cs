@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using System.Threading;
 using System.Threading.Tasks;
 using Treynessen.Database.Context;
+using Treynessen.LogManagement;
+using System.Diagnostics;
 
 namespace Treynessen
 {
@@ -19,6 +21,8 @@ namespace Treynessen
                 // [Комментарий ИИ-агента]: Допуск callback и его учёт атомарны относительно перехода в stopping.
                 activeWork = work = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             }
+            var run = new JobLogScope(Guid.NewGuid());
+            bool phaseReported = false;
             try
             {
                 using var jobBudget = CancellationTokenSource.CreateLinkedTokenSource(cleanupCancellation.Token);
@@ -26,12 +30,31 @@ namespace Treynessen
                 using (var scope = serviceScopeFactory.CreateScope())
                 {
                     CMSDatabase db = scope.ServiceProvider.GetRequiredService<CMSDatabase>();
+                    var logger = scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger("StoreCMS.Cleanup");
+                    using var jobScope = logger?.BeginScope(run);
                     Exception archiveFailure = null;
-                    try { TransferLogsFromDbToFiles(db, scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(), jobBudget.Token); }
-                    catch (Exception error) { archiveFailure = error; }
-                    try { ClearVisitorList(db, jobBudget.Token); }
+                    long start = Stopwatch.GetTimestamp();
+                    try
+                    {
+                        TransferLogsFromDbToFiles(db, scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(), jobBudget.Token);
+                        ReportPhase(logger, Operation.ArchiveAudit, start, null);
+                    }
                     catch (Exception error)
                     {
+                        archiveFailure = error;
+                        ReportPhase(logger, Operation.ArchiveAudit, start, error);
+                        phaseReported = true;
+                    }
+                    start = Stopwatch.GetTimestamp();
+                    try
+                    {
+                        ClearVisitorList(db, jobBudget.Token);
+                        ReportPhase(logger, Operation.DeleteVisitors, start, null);
+                    }
+                    catch (Exception error)
+                    {
+                        ReportPhase(logger, Operation.DeleteVisitors, start, error);
+                        phaseReported = true;
                         if (archiveFailure != null) throw new AggregateException(archiveFailure, error);
                         throw;
                     }
@@ -40,7 +63,8 @@ namespace Treynessen
             }
             catch (Exception error)
             {
-                ReportFailure(error, "Ежедневная задача не завершена");
+                if (phaseReported) Interlocked.Exchange(ref lastFailure, error);
+                else ReportFailure(error, Operation.ArchiveAudit, run);
             }
             finally
             {
@@ -53,14 +77,27 @@ namespace Treynessen
             }
         }
 
-        private void ReportFailure(Exception error, string operation)
+        private void ReportPhase(ILogger logger, Operation operation, long start, Exception error)
+        {
+            bool cancelled = error is OperationCanceledException && cleanupCancellation.IsCancellationRequested;
+            var code = cancelled ? TechnicalCode.CleanupPhaseCancelled : error == null
+                ? TechnicalCode.CleanupPhaseCompleted : TechnicalCode.CleanupPhaseFailed;
+            var stage = error is OperationCanceledException && !cancelled ? FailureStage.Deadline : FailureStage.Unspecified;
+            var data = TechnicalLog.WithFailureContext(new TechnicalEvent(code, operation, stage,
+                DurationMs: TechnicalLog.Elapsed(start)), error);
+            logger.Record(error == null || cancelled ? LogLevel.Information : LogLevel.Error, data, error);
+        }
+
+        private void ReportFailure(Exception error, Operation operation, JobLogScope? job = null)
         {
             Interlocked.Exchange(ref lastFailure, error);
             try
             {
-                using (var scope = serviceScopeFactory.CreateScope())
-                    scope.ServiceProvider.GetRequiredService<ILogger<TimedHostedService>>()
-                        .LogError(error, "{Operation}: {ErrorType}", operation, error.GetType().Name);
+                using var scope = serviceScopeFactory.CreateScope();
+                var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("StoreCMS.Cleanup");
+                using var jobScope = job.HasValue ? logger.BeginScope(job.Value) : null;
+                var code = operation == Operation.StopCleanup ? TechnicalCode.CleanupStopFailed : TechnicalCode.CleanupPhaseFailed;
+                logger.Record(LogLevel.Error, TechnicalLog.WithFailureContext(new TechnicalEvent(code, operation), error), error);
             }
             catch (Exception loggingError)
             {
@@ -68,9 +105,8 @@ namespace Treynessen
                 Interlocked.Exchange(ref lastFailure, failure);
                 try
                 {
-                    // [Комментарий ИИ-агента]: Fallback не раскрывает тексты исключений; при отказе обоих каналов причина остаётся в LastFailure.
-                    Console.Error.WriteLine("StoreCMS: {0} ({1}); ошибка журналирования ({2}).",
-                        operation, error.GetType().FullName, loggingError.GetType().FullName);
+                    Console.Error.WriteLine(TechnicalJson.Create("StoreCMS.Cleanup", LogLevel.Error, default,
+                        new TechnicalEvent(TechnicalCode.NormalizationFailed, operation), failure, Guid.Empty, job: job?.Id));
                 }
                 catch (Exception fallbackError)
                 {

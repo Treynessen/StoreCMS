@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json.Serialization;
 
 namespace Treynessen.Security.Installation.Bootstrap;
@@ -12,4 +13,7 @@ public enum BootstrapState
 }
 
 public sealed record BootstrapResult(BootstrapState State, string Code, bool? RollbackConfirmed = null,
-    InstallationState? ObservedState = null, bool CleanupFailed = false);
+    InstallationState? ObservedState = null, bool CleanupFailed = false)
+{
+    internal Exception Failure { get; init; }
+}

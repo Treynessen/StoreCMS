@@ -5,6 +5,7 @@ using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
 using Treynessen.Security;
+using Treynessen.LogManagement;
 
 namespace Treynessen.Database
 {
@@ -24,6 +25,7 @@ namespace Treynessen.Database
             string previousHash = user.Password;
             bool previousRequirement = user.RequirePasswordChange;
             bool committed = false;
+            bool commitAttempted = false;
             try
             {
                 using (var transaction = db.Database.BeginTransaction(IsolationLevel.ReadCommitted))
@@ -40,6 +42,7 @@ namespace Treynessen.Database
                     user.RequirePasswordChange = false;
                     db.SaveChanges(acceptAllChangesOnSuccess: false);
                     SessionStore.RevokeAll(db, user.ID);
+                    commitAttempted = true;
                     transaction.Commit();
                     committed = true;
                     db.ChangeTracker.AcceptAllChanges();
@@ -47,9 +50,10 @@ namespace Treynessen.Database
             }
             catch (DbUpdateConcurrencyException)
             { statusCode = 409; return; }
-            catch (Exception)
+            catch (Exception error)
             {
-                // [Комментарий ИИ-агента]: Не передаём исключение хранилища с возможными параметрами пароля в HTTP-диагностику.
+                TechnicalLog.RecordAdminFailure(context, Operation.ChangeInitialPassword, error,
+                    committed ? CommitOutcome.Committed : commitAttempted ? CommitOutcome.Unknown : CommitOutcome.NotAttempted, 503);
                 statusCode = 503; return;
             }
             finally

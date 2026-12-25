@@ -48,13 +48,33 @@ namespace Treynessen.Database
                 catch (Exception failure)
                 {
                     // [Комментарий ИИ-агента]: Файлы возвращаем только после подтверждённого rollback, не после неизвестного COMMIT.
-                    if (commitAttempted) throw;
+                    if (commitAttempted)
+                    {
+                        TechnicalLog.Mark(failure, Operation.DeleteProduct, FailureStage.Commit, CommitOutcome.Unknown);
+                        throw;
+                    }
                     try { transaction.Rollback(); }
-                    catch (Exception rollback) { throw new AggregateException("Не подтверждён откат удаления товара; требуется сверка БД и Storage/.product-deletions.", failure, rollback); }
-                    files.Restore(failure);
+                    catch (Exception rollback)
+                    {
+                        var error = new AggregateException("Не подтверждён откат удаления товара; требуется сверка БД и Storage/.product-deletions.", failure, rollback);
+                        TechnicalLog.Mark(error, Operation.DeleteProduct, FailureStage.Rollback, CommitOutcome.Unknown);
+                        throw error;
+                    }
+                    try { files.Restore(failure); }
+                    catch (Exception compensation)
+                    {
+                        TechnicalLog.Mark(compensation, Operation.DeleteProduct, FailureStage.Compensate, CommitOutcome.RolledBack);
+                        throw;
+                    }
+                    TechnicalLog.Mark(failure, Operation.DeleteProduct, FailureStage.DatabaseWrite, CommitOutcome.RolledBack);
                     throw;
                 }
-                files.DeleteCommitted();
+                try { files.DeleteCommitted(); }
+                catch (Exception error)
+                {
+                    TechnicalLog.Mark(error, Operation.DeleteProduct, FailureStage.Cleanup, CommitOutcome.Committed);
+                    throw;
+                }
             }
             successfullyDeleted = true;
 

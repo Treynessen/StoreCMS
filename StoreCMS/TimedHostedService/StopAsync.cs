@@ -2,6 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
+using Treynessen.LogManagement;
 
 namespace Treynessen
 {
@@ -33,7 +34,7 @@ namespace Treynessen
             await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
             Exception failure = null;
             try { await cleanupCancellation.CancelAsync().ConfigureAwait(false); }
-            catch (Exception error) { failure = error; ReportFailure(error, "Не удалось отменить очистку"); }
+            catch (Exception error) { failure = error; ReportFailure(error, Operation.StopCleanup); }
             if (source != null)
             {
                 try
@@ -44,13 +45,13 @@ namespace Treynessen
                 catch (Exception error)
                 {
                     failure = failure == null ? error : new AggregateException(failure, error);
-                    ReportFailure(error, "Не удалось отключить таймер");
+                    ReportFailure(error, Operation.StopCleanup);
                 }
                 try { await source.DisposeAsync().ConfigureAwait(false); }
                 catch (Exception error)
                 {
                     failure = failure == null ? error : new AggregateException(failure, error);
-                    ReportFailure(error, "Не удалось освободить таймер");
+                    ReportFailure(error, Operation.StopCleanup);
                 }
             }
             // [Комментарий ИИ-агента]: Даже при отказе таймера учтённая работа владеет scope до фактического выхода.

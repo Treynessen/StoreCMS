@@ -31,7 +31,7 @@ internal sealed class AtomicBootstrapCoordinator
                 return new(BootstrapState.AuthorizationRequired, "InitialAdminPasswordRequiredOrInvalid");
             plan = BootstrapPlan.Create(clock(), initialPassword);
         }
-        catch (Exception error) { return BeforeCommitFailure(error); }
+        catch (Exception error) { return BeforeCommitFailure(error) with { Failure = error }; }
 
         IBootstrapTransaction transaction = null;
         var commit = new CommitProgress();
@@ -44,6 +44,7 @@ internal sealed class AtomicBootstrapCoordinator
         catch (Exception error)
         {
             result = commit.Attempted ? new(BootstrapState.UnknownCommitOutcome, "CommitNotAcknowledged") : BeforeCommitFailure(error);
+            result = result with { Failure = error };
         }
         bool? rolledBack = null;
         bool cleanupFailed = false;
@@ -54,10 +55,19 @@ internal sealed class AtomicBootstrapCoordinator
             {
                 using var cleanupDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 try { await transaction.RollbackAsync(cleanupDeadline.Token); rolledBack = true; }
-                catch (Exception) { rolledBack = false; cleanupFailed = true; }
+                catch (Exception error)
+                {
+                    rolledBack = false;
+                    cleanupFailed = true;
+                    result = AppendFailure(result, error);
+                }
             }
             try { await transaction.DisposeAsync(); }
-            catch (Exception) { cleanupFailed = true; }
+            catch (Exception error)
+            {
+                cleanupFailed = true;
+                result = AppendFailure(result, error);
+            }
         }
         result = result with { RollbackConfirmed = rolledBack, CleanupFailed = cleanupFailed };
         if (result.State == BootstrapState.UnknownCommitOutcome)
@@ -65,10 +75,13 @@ internal sealed class AtomicBootstrapCoordinator
             // [Комментарий ИИ-агента]: Одно независимое чтение после закрытия соединения, без повторной вставки даже при наблюдаемой пустоте.
             using var inspectionDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             try { result = result with { ObservedState = (await backend.InspectAsync(inspectionDeadline.Token))?.State ?? InstallationState.Unavailable }; }
-            catch (Exception) { result = result with { ObservedState = InstallationState.Unavailable }; }
+            catch (Exception error) { result = AppendFailure(result, error) with { ObservedState = InstallationState.Unavailable }; }
         }
         return result;
     }
+
+    private static BootstrapResult AppendFailure(BootstrapResult result, Exception error) =>
+        result with { Failure = result.Failure == null ? error : new AggregateException(result.Failure, error) };
 
     private async Task<BootstrapResult> ExecuteProtectedAsync(IBootstrapTransaction transaction, BootstrapPlan plan, CommitProgress commit, CancellationToken token)
     {

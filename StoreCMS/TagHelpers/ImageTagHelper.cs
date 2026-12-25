@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 using Treynessen.ImagesManagement;
 using System;
 using Microsoft.Extensions.Logging;
+using Treynessen.LogManagement;
 
 namespace Treynessen.TagHelpers
 {
@@ -47,11 +48,15 @@ namespace Treynessen.TagHelpers
                     if (Quality.HasValue)
                         imageHandler.ImageComprassion(Quality.Value);
                     imageHandler.ImageResizing(Width, Height, MaxWidth, MaxHeight).ApplySettings();
+                    if (imageHandler.RevisionFailure != null)
+                        logger.Record(LogLevel.Warning, new TechnicalEvent(TechnicalCode.ImageRevisionInvalid,
+                            Operation.ReadImageRevision, FailureStage.Read), imageHandler.RevisionFailure);
                     string src = imageHandler.CreatedImageSrc;
                     if (string.IsNullOrEmpty(src))
                     {
-                        if (!string.IsNullOrEmpty(imageHandler.ProcessingError))
-                            logger?.LogWarning("Изображение отклонено: {Reason}", imageHandler.ProcessingError);
+                        if (imageHandler.ProcessingStage != FailureStage.Unspecified)
+                            logger.Record(LogLevel.Warning, new TechnicalEvent(TechnicalCode.ImageRejected,
+                                Operation.GenerateImage, imageHandler.ProcessingStage), imageHandler.ProcessingFailure);
                         output.SuppressOutput();
                         return;
                     }
@@ -67,7 +72,8 @@ namespace Treynessen.TagHelpers
                 catch (Exception error)
                 {
                     // [Комментарий ИИ-агента]: Повреждённый файл или неподтверждённая метадата не должны возвращать старую картинку либо обрушать страницу.
-                    logger?.LogWarning("Не удалось обработать изображение: {ErrorType}", error.GetType().Name);
+                    logger.Record(LogLevel.Error, new TechnicalEvent(TechnicalCode.ImageFailed, Operation.GenerateImage,
+                        FailureStage.Publish), error);
                     output.SuppressOutput();
                 }
             }

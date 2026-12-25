@@ -36,16 +36,19 @@ public class Startup
             return new ConfigurationHandler(env.GetConfigsFolderFullPath() + "config.json");
         });
 
+        bool slowSql = bool.TryParse(configuration["TechnicalLogging:SlowSqlEnabled"], out bool enabled) && enabled;
+        if (slowSql) services.AddSingleton<SlowCommandLog>();
         services.AddDbContext<CMSDatabase>((provider, options) =>
         {
             ConfigurationHandler configHandler = provider.GetRequiredService<ConfigurationHandler>();
             options.UseNpgsql(configHandler.DbConfiguration["ConnectionString"]);
+            if (slowSql) options.AddInterceptors(provider.GetRequiredService<SlowCommandLog>());
         });
 
         services.AddTransient(provider =>
         {
             ConfigurationHandler configHandler = provider.GetRequiredService<ConfigurationHandler>();
-            return new AccessLevelConfiguration(configHandler.AccessConfiguration);
+            return new AccessLevelConfiguration(configHandler.AccessConfiguration, provider.GetService<ILoggerFactory>());
         });
 
         services.AddSingleton<EnRuTranslit>();
@@ -72,7 +75,11 @@ public class Startup
         services.AddHostedService(provider => provider.GetRequiredService<TimedHostedService>());
 
         AdminAntiforgery.Configure(services);
-        services.AddMvc(options => options.EnableEndpointRouting = false).AddRazorRuntimeCompilation();
+        services.AddMvc(options =>
+        {
+            options.EnableEndpointRouting = false;
+            options.Filters.Add(new Treynessen.TemplatesManagement.RazorResultDiagnostics());
+        }).AddRazorRuntimeCompilation();
         services.PostConfigure<Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation.MvcRazorRuntimeCompilationOptions>(options =>
             Treynessen.TemplatesManagement.GeneratedRazorFileProvider.WrapPhysicalProviders(options.FileProviders));
 
@@ -90,14 +97,14 @@ public class Startup
         });
     }
 
-    public void Configure(IApplicationBuilder app, IWebHostEnvironment env, ILoggerFactory loggerFactory, IHttpContextAccessor httpContextAccessor)
+    public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
     {
         if (env.IsDevelopment())
         {
             app.UseDeveloperExceptionPage();
         }
-        loggerFactory.AddFile(env.GetLogsFolderFullPath(), "errors.log", httpContextAccessor);
         app.UseForwardedHeaders();
+        app.UseMiddleware<TechnicalHttp>();
         app.Map("/" + ProductDeletionFiles.StagingDirectoryName,
             staging => staging.Run(context =>
             {
@@ -106,7 +113,14 @@ public class Startup
             }));
         app.UseSitemap();
         app.UseForcedGarbageCollection();
-        app.UseStaticFiles(new StaticFileOptions() { OnPrepareResponse = sfr => sfr.Context.Response.Headers.Add("Cache-Control", "private, max-age=604800") });
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = sfr =>
+            {
+                sfr.Context.Features.Set(TechnicalHttp.StaticResponse.Instance);
+                sfr.Context.Response.Headers.Add("Cache-Control", "private, max-age=604800");
+            }
+        });
         app.UseMvc(routeBuilder =>
         {
             routeBuilder.MapRoute(

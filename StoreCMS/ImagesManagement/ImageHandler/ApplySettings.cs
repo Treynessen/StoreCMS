@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using Treynessen.Extensions;
+using Treynessen.LogManagement;
 
 namespace Treynessen.ImagesManagement
 {
@@ -36,7 +37,7 @@ namespace Treynessen.ImagesManagement
                     }
                     catch (Exception error) when (error is ImageProcessingException || error is ArgumentException || error is NotSupportedException)
                     {
-                        RejectSource(error);
+                        RejectSource(error, FailureStage.Decode);
                         return;
                     }
                     using (source)

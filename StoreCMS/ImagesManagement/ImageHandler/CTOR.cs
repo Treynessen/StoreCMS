@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.AspNetCore.Hosting;
 using Treynessen.Extensions;
+using Treynessen.LogManagement;
 
 namespace Treynessen.ImagesManagement
 {
@@ -29,9 +30,12 @@ namespace Treynessen.ImagesManagement
                 canonical = Path.GetFullPath(itsFullPath ? pathToImage
                     : Path.Combine(storageRoot, pathToImage.TrimStart('/', '\\')));
             }
-            catch (ArgumentException) { return; }
-            catch (NotSupportedException) { return; }
-            catch (PathTooLongException) { return; }
+            catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                ProcessingFailure = error;
+                ProcessingStage = FailureStage.Validate;
+                return;
+            }
             // [Комментарий ИИ-агента]: Проверяем канонический путь до чтения файла, метаданных и создания производных.
             if (canonical.Length <= storageRoot.Length
                 || !canonical.StartsWith(storageRoot, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return;
@@ -64,6 +68,7 @@ namespace Treynessen.ImagesManagement
                 isExisted = File.Exists(sourceImageFullPath);
                 if (!isExisted)
                 {
+                    ProcessingStage = FailureStage.MissingOriginal;
                     ImagesManagementFunctions.DeleteDependentImages(pathToImageFolder, sourceImageFullName);
                     if (File.Exists(RevisionPath())) File.Delete(RevisionPath());
                 }

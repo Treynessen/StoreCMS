@@ -35,8 +35,9 @@ namespace Treynessen.Database
                 {
                     db.SaveChanges();
                 }
-                catch (DbUpdateException)
+                catch (DbUpdateException error)
                 {
+                    TechnicalLog.RecordAdminFailure(context, Operation.AddSynonym, error);
                     successfullyCompleted = false;
                     return;
                 }

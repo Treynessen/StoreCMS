@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Security.Cryptography;
+using Treynessen.LogManagement;
 
 namespace Treynessen.ImagesManagement
 {
@@ -10,6 +11,9 @@ namespace Treynessen.ImagesManagement
         private int? sourceImageHeight;
         private SourceRevision pendingRevision;
         public string ProcessingError { get; private set; }
+        internal Exception ProcessingFailure { get; private set; }
+        internal Exception RevisionFailure { get; private set; }
+        internal FailureStage ProcessingStage { get; private set; }
 
         private void GetSourceImageInfo()
         {
@@ -29,7 +33,7 @@ namespace Treynessen.ImagesManagement
                 }
                 catch (Exception error) when (error is ImageProcessingException || error is ArgumentException || error is NotSupportedException)
                 {
-                    RejectSource(error);
+                    RejectSource(error, FailureStage.Validate);
                     return;
                 }
             }
@@ -37,9 +41,11 @@ namespace Treynessen.ImagesManagement
             sourceImageHeight = revision.Height;
         }
 
-        private void RejectSource(Exception error)
+        private void RejectSource(Exception error, FailureStage stage)
         {
             ProcessingError = error is ImageProcessingException ? error.Message : error.GetType().Name;
+            ProcessingFailure = error;
+            ProcessingStage = stage;
             pendingRevision = null;
             isExisted = false;
         }

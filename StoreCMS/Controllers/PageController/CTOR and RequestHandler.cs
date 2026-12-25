@@ -1,6 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
+using System;
+using Microsoft.Extensions.Logging;
+using Treynessen.LogManagement;
 
 namespace Treynessen.Controllers
 {
@@ -20,29 +23,28 @@ namespace Treynessen.Controllers
             switch (page)
             {
                 case UsualPage up:
-                    try
-                    {
-                        SetVisitorInfo(up.ID, PagesManagement.PageType.Usual);
-                    }
-                    catch { }
+                    TrySetVisitorInfo(up.ID, PagesManagement.PageType.Usual);
                     return UsualPage(up);
                 case CategoryPage cp:
-                    try
-                    {
-                        SetVisitorInfo(cp.ID, PagesManagement.PageType.Category);
-                    }
-                    catch { }
+                    TrySetVisitorInfo(cp.ID, PagesManagement.PageType.Category);
                     return CategoryPage(cp, model);
                 case ProductPage pp:
-                    try
-                    {
-                        SetVisitorInfo(pp.ID, PagesManagement.PageType.Product);
-                    }
-                    catch { }
+                    TrySetVisitorInfo(pp.ID, PagesManagement.PageType.Product);
                     return ProductPage(pp);
                 default:
                     return Redirect(HttpContext.Items["Redirection"] as string);
             }
         }
+
+        private void TrySetVisitorInfo(int pageId, PagesManagement.PageType pageType)
+        {
+            try { SetVisitorInfo(pageId, pageType); }
+            catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested) { }
+            catch (Exception error) { RecordStatisticsFailure(pageId, FailureStage.DatabaseWrite, error); }
+        }
+
+        private void RecordStatisticsFailure(int pageId, FailureStage stage, Exception error) =>
+            TechnicalLog.For(HttpContext, "StoreCMS.Statistics").Record(LogLevel.Warning,
+                new TechnicalEvent(TechnicalCode.VisitorStatisticsFailed, Operation.Statistics, stage, ObjectId: pageId), error);
     }
 }

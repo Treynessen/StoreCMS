@@ -62,7 +62,9 @@ namespace Treynessen.Controllers
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 // [Комментарий ИИ-агента]: Пара не атомарна: исходник уже опубликован, прежнее представление не усекается; автоматического отката или повтора нет.
-                throw new IOException("StoreCMS.ProductBlock.PartiallyPublished: исходник сохранён, публикация представления не подтверждена.", error);
+                var failure = new IOException("StoreCMS.ProductBlock.PartiallyPublished: исходник сохранён, публикация представления не подтверждена.", error);
+                TechnicalLog.Mark(failure, Operation.PublishProductBlock, FailureStage.Publish);
+                throw failure;
             }
         }
     }

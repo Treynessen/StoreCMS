@@ -12,6 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Treynessen.Functions;
 using Treynessen.Extensions;
 using Treynessen.Database.Entities;
+using Treynessen.LogManagement;
+using Microsoft.Extensions.Logging;
 
 namespace Treynessen.Controllers
 {
@@ -48,7 +50,12 @@ namespace Treynessen.Controllers
             contentBuilder.Append($"<p class=\"date\">{fileName}:</p>");
             XDocument document;
             try { document = XDocument.Parse(logData); }
-            catch (System.Xml.XmlException) { return Content(string.Empty); }
+            catch (System.Xml.XmlException error)
+            {
+                TechnicalLog.For(context, "StoreCMS.SecurityAudit").Record(LogLevel.Warning,
+                    new TechnicalEvent(TechnicalCode.AuditArchiveInvalid, Operation.ReadAudit, FailureStage.Read), error);
+                return Content(string.Empty);
+            }
             foreach (var entry in document.Root.Elements("event"))
             {
                 contentBuilder.Append($"<p class=\"log\"><b>{HtmlEncoder.Default.Encode((string)entry.Attribute("time") ?? "")}</b> - {HtmlEncoder.Default.Encode((string)entry.Element("detail") ?? "")}</p>\n");

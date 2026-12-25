@@ -14,8 +14,13 @@ namespace Treynessen.TemplatesManagement
             var insertionReplacements = new LinkedList<InsertionReplacement>();
             foreach (var c in GetChunks(db, source, skipChunkName))
             {
-                // Вызывать в catch функцию, записывающую информацию об ошибке в лог-файл
-                insertionReplacements.AddLast(new InsertionReplacement { Insertion = $"[#{c.Name}]", Replacement = "@{ try { @await Html.PartialAsync(\"" + $"{c.TemplatePath}" + "\", Model) } catch { } }" });
+                insertionReplacements.AddLast(new InsertionReplacement
+                {
+                    Insertion = $"[#{c.Name}]",
+                    Replacement = "@{ try { Write(await Html.PartialAsync(\"" + $"{c.TemplatePath}" + "\", Model, null)); } " +
+                        "catch (System.Exception renderError) when (!Treynessen.TemplatesManagement.RazorDiagnostics.IsRequestCancellation(Context, renderError)) { " +
+                        $"Treynessen.TemplatesManagement.RazorDiagnostics.ChunkFailed(Context, renderError, {c.ID});" + " } }"
+                });
             }
 
             Regex parser_1 = new Regex(@"\[Product:Images{skip: (?<Type1>\d+)}{left_side: (?<Type2>.*)}{right_side: (?<Type3>.*)}\]");
@@ -39,8 +44,14 @@ namespace Treynessen.TemplatesManagement
             insertionReplacements.AddLast(new InsertionReplacement { Insertion = "[Page:Keywords]", Replacement = "@(Model != null ? Html.Raw(Model.PageKeywords) : Html.Raw(string.Empty))" });
             insertionReplacements.AddLast(new InsertionReplacement { Insertion = "[Page:RobotsIndex]", Replacement = "@(Model != null ? (Model.IsIndex ? Html.Raw(\"index\") : Html.Raw(\"noindex\")) : Html.Raw(string.Empty))" });
             insertionReplacements.AddLast(new InsertionReplacement { Insertion = "[Page:RobotsFollow]", Replacement = "@(Model != null ? (Model.IsFollow ? Html.Raw(\"follow\") : Html.Raw(\"nofollow\")) : Html.Raw(string.Empty))" });
-            // Вызывать в catch функцию, записывающую информацию об ошибке в лог-файл
-            insertionReplacements.AddLast(new InsertionReplacement { Insertion = "[ProductList]", Replacement = "@{ if (products != null) { foreach (var p in products) { try { @await Html.PartialAsync(@\"" + $"{env.GetProductBlockCshtmlShortPath()}" + "\", p); } catch { } } } }" });
+            insertionReplacements.AddLast(new InsertionReplacement
+            {
+                Insertion = "[ProductList]",
+                Replacement = "@{ if (products != null) { foreach (var p in products) { try { Write(await Html.PartialAsync(@\"" +
+                    $"{env.GetProductBlockCshtmlShortPath()}" + "\", p, null)); } " +
+                    "catch (System.Exception renderError) when (!Treynessen.TemplatesManagement.RazorDiagnostics.IsRequestCancellation(Context, renderError)) { " +
+                    "Treynessen.TemplatesManagement.RazorDiagnostics.ProductBlockFailed(Context, renderError); } } } }"
+            });
             insertionReplacements.AddLast(new InsertionReplacement
             {
                 Insertion = "[PageButtons]",

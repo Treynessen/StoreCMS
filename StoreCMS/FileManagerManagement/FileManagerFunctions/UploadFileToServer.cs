@@ -100,6 +100,7 @@ namespace Treynessen.FileManagerManagement
             catch (Exception error)
             {
                 primaryException = error;
+                TechnicalLog.Mark(error, Operation.UploadFile, FailureStage.Publish);
                 throw;
             }
             finally

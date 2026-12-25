@@ -1,15 +1,19 @@
 ﻿using System;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Treynessen.LogManagement;
 
 namespace Treynessen.Security
 {
     public class AccessLevelConfiguration
     {
         private IConfigurationSection accessConfiguration;
+        private readonly ILogger logger;
 
-        public AccessLevelConfiguration(IConfigurationSection accessConfiguration)
+        public AccessLevelConfiguration(IConfigurationSection accessConfiguration, ILoggerFactory loggerFactory = null)
         {
             this.accessConfiguration = accessConfiguration;
+            logger = loggerFactory?.CreateLogger("StoreCMS.Admin");
         }
 
         public AccessLevel GetAccessLevelInfoTo(string pageName)
@@ -23,14 +27,21 @@ namespace Treynessen.Security
             {
                 accessLevel = (AccessLevel)Convert.ToInt32(value);
             }
-            catch (FormatException)
+            catch (FormatException error)
             {
+                RecordFallback(error);
                 accessLevel = AccessLevel.VeryHigh;
             }
             // Если настройке присвоено неверное значение, то выставляем максимальный уровень
             if (!Enum.IsDefined(typeof(AccessLevel), accessLevel))
+            {
+                RecordFallback(null);
                 accessLevel = AccessLevel.VeryHigh;
+            }
             return accessLevel;
         }
+
+        private void RecordFallback(Exception error) => logger.Record(LogLevel.Warning,
+            new TechnicalEvent(TechnicalCode.ConfigurationFallback, Operation.ReadConfiguration, FailureStage.ConfigureAccess), error);
     }
 }

@@ -86,13 +86,33 @@ namespace Treynessen.Database
                 catch (Exception failure)
                 {
                     // [Комментарий ИИ-агента]: Все SQL-изменения страницы откатываются вместе; каталоги восстанавливаются после подтверждённого rollback.
-                    if (commitAttempted) throw;
+                    if (commitAttempted)
+                    {
+                        TechnicalLog.Mark(failure, Operation.DeletePage, FailureStage.Commit, CommitOutcome.Unknown);
+                        throw;
+                    }
                     try { transaction.Rollback(); }
-                    catch (Exception rollback) { throw new AggregateException("Не подтверждён откат удаления страницы; требуется сверка БД и Storage/.product-deletions.", failure, rollback); }
-                    files.Restore(failure);
+                    catch (Exception rollback)
+                    {
+                        var error = new AggregateException("Не подтверждён откат удаления страницы; требуется сверка БД и Storage/.product-deletions.", failure, rollback);
+                        TechnicalLog.Mark(error, Operation.DeletePage, FailureStage.Rollback, CommitOutcome.Unknown);
+                        throw error;
+                    }
+                    try { files.Restore(failure); }
+                    catch (Exception compensation)
+                    {
+                        TechnicalLog.Mark(compensation, Operation.DeletePage, FailureStage.Compensate, CommitOutcome.RolledBack);
+                        throw;
+                    }
+                    TechnicalLog.Mark(failure, Operation.DeletePage, FailureStage.DatabaseWrite, CommitOutcome.RolledBack);
                     throw;
                 }
-                files.DeleteCommitted();
+                try { files.DeleteCommitted(); }
+                catch (Exception error)
+                {
+                    TechnicalLog.Mark(error, Operation.DeletePage, FailureStage.Cleanup, CommitOutcome.Committed);
+                    throw;
+                }
             }
             successfullyDeleted = true;
 

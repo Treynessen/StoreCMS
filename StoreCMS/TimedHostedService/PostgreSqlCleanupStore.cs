@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Npgsql;
 using Treynessen.Database.Entities;
+using Treynessen.LogManagement;
 
 namespace Treynessen
 {
@@ -48,6 +49,8 @@ namespace Treynessen
             catch(Exception error){observer?.Failure(CleanupObservationKind.OperationFailed,CleanupComponent.Store,error,CleanupCommitKnowledge.NotAttempted,token);throw;}
             var telemetry=transaction==null?null:observer?.Transaction();
             var knowledge=CleanupCommitKnowledge.NotAttempted;
+            var phase = operationKind is CleanupOperation.LogBound or CleanupOperation.ReadLogs or CleanupOperation.DeleteLogs
+                ? Operation.ArchiveAudit : Operation.DeleteVisitors;
             telemetry?.Emit(CleanupObservationKind.TransactionBegan,CleanupComponent.Store,()=>new CleanupTransactionPayload(operationKind,knowledge),token);
             try
             {
@@ -64,12 +67,28 @@ namespace Treynessen
             telemetry?.Emit(CleanupObservationKind.CommitReturned,CleanupComponent.Store,()=>new CleanupTransactionPayload(operationKind,knowledge),token);
             return result;
             }
-            catch(Exception error){telemetry?.Failure(CleanupObservationKind.OperationFailed,CleanupComponent.Store,error,knowledge,token);throw;}
+            catch (Exception error)
+            {
+                TechnicalLog.Mark(error, phase, knowledge == CleanupCommitKnowledge.Unknown ? FailureStage.Commit : FailureStage.DatabaseWrite,
+                    knowledge == CleanupCommitKnowledge.Unknown ? CommitOutcome.Unknown : CommitOutcome.NotAttempted);
+                telemetry?.Failure(CleanupObservationKind.OperationFailed, CleanupComponent.Store, error, knowledge, token);
+                throw;
+            }
             finally
             {
                 telemetry?.Emit(CleanupObservationKind.DisposalAttempt,CleanupComponent.Store,()=>new CleanupTransactionPayload(operationKind,knowledge),token);
                 try{if(transaction!=null)await transaction.DisposeAsync();telemetry?.Emit(CleanupObservationKind.DisposalReturned,CleanupComponent.Store,()=>new CleanupTransactionPayload(operationKind,knowledge),token);}
-                catch(Exception error){telemetry?.Failure(CleanupObservationKind.DisposalFailed,CleanupComponent.Store,error,knowledge,token);throw;}
+                catch (Exception error)
+                {
+                    TechnicalLog.Mark(error, phase, FailureStage.Cleanup, knowledge switch
+                    {
+                        CleanupCommitKnowledge.ProviderAcknowledged => CommitOutcome.Committed,
+                        CleanupCommitKnowledge.Unknown => CommitOutcome.Unknown,
+                        _ => CommitOutcome.NotAttempted
+                    });
+                    telemetry?.Failure(CleanupObservationKind.DisposalFailed, CleanupComponent.Store, error, knowledge, token);
+                    throw;
+                }
             }
         }
 

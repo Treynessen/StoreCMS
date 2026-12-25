@@ -25,11 +25,12 @@ namespace Treynessen.LogManagement
             {
                 foreach (var entry in db.ChangeTracker.Entries<AdminPanelLog>().ToArray())
                     if (entry.State == EntityState.Added && !previous.Contains(entry.Entity)) entry.State = EntityState.Detached;
-                // [Комментарий ИИ-агента]: В диагностике нет SQL, текста события, исключения или реквизитов; сбой самого провайдера логов также не меняет результат commit.
+                // [Комментарий ИИ-агента]: В техническое событие попадает только нормализованная причина; отказ журнала сохраняет результат COMMIT.
                 try
                 {
-                    context.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("StoreCMS.SecurityAudit")
-                        .LogError(new EventId(2202, "CommittedAuditFailure"), "Не удалось записать административное событие после успешной фиксации операции.");
+                    TechnicalLog.For(context, "StoreCMS.SecurityAudit").Record(LogLevel.Error,
+                        new TechnicalEvent(TechnicalCode.CommittedAuditFailure, Operation.AuditAfterCommit,
+                            FailureStage.DatabaseWrite, CommitOutcome.Committed), error);
                 }
                 catch (Exception) { }
                 return false;
