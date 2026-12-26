@@ -71,6 +71,7 @@ namespace Treynessen.Controllers
                 case AdminPanelPages.EditSynonymForString: return AdminPanelPages.SynonymsForStrings;
                 case AdminPanelPages.EditUserData: return AdminPanelPages.UserProfile;
                 case AdminPanelPages.EditSettings: return AdminPanelPages.Settings;
+                case AdminPanelPages.DismissAdminPathRecommendation: return AdminPanelPages.MainPage;
                 default: return null;
             }
         }

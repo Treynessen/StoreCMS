@@ -6,6 +6,33 @@
 установкой. Создайте каталоги из `ReadWritePaths` и предоставьте службе
 права записи в них. HTTPS настраивается на обратном прокси.
 
+## Запуск с управляемым перезапуском
+
+Опубликуйте оба проекта в один новый каталог из корня изолированного checkout.
+Для примера используется framework-dependent публикация с установленным ASP.NET Core Runtime 10.
+
+```sh
+dotnet restore StoreCMS/StoreCMS.csproj --locked-mode -p:RuntimeIdentifiers=linux-x64 -p:UseAppHost=false
+dotnet publish StoreCMS/StoreCMS.csproj -c Release -r linux-x64 --no-restore --self-contained false -p:UseAppHost=false -o ./publish
+dotnet publish StoreCMS.Supervisor/StoreCMS.Supervisor.csproj -c Release -o ./publish
+cp -a StoreCMS/Storage ./publish/
+```
+
+Для ручного запуска из каталога публикации используйте
+`dotnet StoreCMS.Supervisor.dll`. Все аргументы после имени DLL передаются рабочему
+процессу. В интерактивной консоли остановите родителя через Ctrl+C. Команда
+`dotnet StoreCMS.dll` по-прежнему запускает CMS напрямую.
+
+В unit служба запускает `StoreCMS.Supervisor.dll` с прежним рабочим каталогом
+и настройками CMS. `KillMode=mixed` направляет SIGTERM родителю. Он закрывает
+управляющий канал и ждёт завершения worker до 75 секунд. `TimeoutStopSec=90s`
+оставляет systemd время на аварийное завершение процессов службы. При
+аварии worker родитель передаёт код выхода systemd, который сохраняет
+действующий интервал восстановления `RestartSec=10s`. При внутреннем
+перезапуске PID родителя сохраняется.
+
+## Зависимость от PostgreSQL
+
 При обновлении существующего unit-файла StoreCMS замените обязательную зависимость от локального
 кластера PostgreSQL на мягкую, сохранив порядок запуска. Используйте имя
 кластера, выбранного для установки.

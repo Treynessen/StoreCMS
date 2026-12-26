@@ -35,6 +35,8 @@ namespace Treynessen.Controllers
                 case AdminPanelPages.EditSynonymForString:
                 case AdminPanelPages.EditUserData:
                 case AdminPanelPages.EditSettings:
+                case AdminPanelPages.DismissAdminPathRecommendation:
+                case AdminPanelPages.RestartEngine:
                     return method == "POST";
                 case AdminPanelPages.AddProductImage:
                 case AdminPanelPages.UploadFile:

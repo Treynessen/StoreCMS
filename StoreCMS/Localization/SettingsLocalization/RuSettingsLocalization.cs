@@ -2,6 +2,23 @@
 {
     public class RuSettingsLocalization : ISettingsLocalization
     {
+        public string AdminPanelSettings => "Настройки административной панели";
+        public string AdminPanelAddress => "Адрес административной панели";
+        public string ActiveAdminPanelAddress => "Действующий адрес";
+        public string RestartForAdminPanelAddress => "Для применения нового адреса административной панели необходимо перезапустить движок.";
+        public string RestartEngine => "Перезапустить движок";
+        public string RestartEngineConfirmation => "Перезапустить движок? Сайт будет временно недоступен. Несохранённые изменения формы не применятся.";
+        public string RestartEngineWaiting => "Движок перезапускается. Панель откроется автоматически, когда новый процесс будет готов.";
+        public string RestartEngineUnavailable => "Управляемый перезапуск недоступен. Движок запущен напрямую.";
+        public string RestartEngineFailed => "Не удалось подтвердить запрос перезапуска. Обновите страницу, чтобы проверить состояние панели.";
+        public string RestartEngineTimeout => "Панель не ответила за 90 секунд. Попробуйте открыть её по сохранённому адресу.";
+        public string CancelRestart => "Отмена";
+        public string ConfirmRestart => "Перезапустить";
+        public string AdminPathRecommendationTitle => "Рекомендация по безопасности";
+        public string AdminPathRecommendationText => "Вы используете стандартный адрес административной панели /admin. Для снижения риска автоматизированных попыток входа рекомендуется изменить его в настройках движка.";
+        public string DismissAdminPathRecommendation => "Не показывать снова";
+        public string GoToSettings => "Перейти к настройкам";
+        public string CloseAdminPathRecommendation => "Закрыть";
         public string PageName => "Настройки";
 
         public string AccessLevelSettings => "Настройка уровней доступа";

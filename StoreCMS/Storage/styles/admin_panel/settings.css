@@ -7,6 +7,33 @@ td {
     white-space: nowrap;
 }
 
+#admin-panel-settings .admin-path-notice {
+    color: #b00020;
+    white-space: normal;
+    padding: 0 .8vh;
+}
+
+#admin-path {
+    display: block;
+}
+
+#admin-panel-settings .admin-path-notice:empty {
+    display: none;
+}
+
+#admin-panel-settings td:first-child {
+    white-space: normal;
+}
+
+#admin-panel-settings .admin-path-notice:not(:empty) {
+    padding-top: .5vh;
+    padding-bottom: .5vh;
+}
+
+#admin-path-restart:not([hidden]):not(:empty) {
+    border-top: 1px solid #000;
+}
+
 tr:first-child > td{
     padding: 0.5vh 0;
 }
@@ -61,7 +88,14 @@ tr.with-padding > td{
             transition-duration: 500ms;
         }
 
-form > input[type=submit] {
+.settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-bottom: 1vh;
+}
+
+.settings-actions > :is(button, input[type="submit"]) {
     display: block;
     border: none;
     font-family: "Century Gothic", 'Times New Roman', Arial, sans-serif;
@@ -69,10 +103,9 @@ form > input[type=submit] {
     padding: .8vh;
     border-radius: 5px;
     background-color: #00c0ff;
-    margin: 0 0 1vh auto;
 }
 
-form > input[type="submit"]:hover {
+.settings-actions > :is(button, input[type="submit"]):hover {
     background: #00a8ff;
     cursor: pointer;
 }

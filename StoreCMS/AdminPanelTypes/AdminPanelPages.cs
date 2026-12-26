@@ -74,6 +74,8 @@
         GetUserLog,
 
         Exit,
-        ChangeInitialPassword
+        ChangeInitialPassword,
+        DismissAdminPathRecommendation,
+        RestartEngine
     }
 }

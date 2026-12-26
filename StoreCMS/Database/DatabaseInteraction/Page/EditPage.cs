@@ -10,6 +10,7 @@ using Treynessen.PagesManagement;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.Database
 {
@@ -91,20 +92,21 @@ namespace Treynessen.Database
                 || !editablePage.RequestPath.Equals(editedPage.RequestPath, StringComparison.Ordinal)
                 || !string.Equals(editablePage.BreadcrumbsHtml, editedPage.BreadcrumbsHtml, StringComparison.Ordinal))
             {
+                var reserved = AdminPanelPathReservation.Read(context);
                 if (editedPage is UsualPage)
                 {
                     List<UsualPage> usualPages = db.UsualPages.Where(p => p.PreviousPageID == editedPage.ID).ToList();
                     List<CategoryPage> categoryPages = db.CategoryPages.Where(p => p.PreviousPageID == editedPage.ID).ToList();
                     foreach (var u_page in usualPages)
-                        RefreshPageAndDependencies(db, u_page);
+                        RefreshPageAndDependencies(db, u_page, reserved);
                     foreach (var c_page in categoryPages)
-                        RefreshPageAndDependencies(db, c_page);
+                        RefreshPageAndDependencies(db, c_page, reserved);
                 }
                 if (editedPage is CategoryPage)
                 {
                     List<ProductPage> productPages = db.ProductPages.Where(p => p.PreviousPageID == editedPage.ID).ToList();
                     foreach (var p_page in productPages)
-                        RefreshPageAndDependencies(db, p_page);
+                        RefreshPageAndDependencies(db, p_page, reserved);
                 }
             }
             db.SaveChanges();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Http;
@@ -11,6 +11,7 @@ using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Context;
 using Treynessen.SettingsManagement;
 using Treynessen.TemplatesManagement;
+using Treynessen.Hosting;
 
 namespace Treynessen.Controllers
 {
@@ -22,6 +23,29 @@ namespace Treynessen.Controllers
             ConfigurationHandler configurationHandler = context.RequestServices.GetRequiredService<ConfigurationHandler>();
             lock (ConfigurationHandler.WriteLock)
             {
+                if (model == null)
+                    return StatusCode(422);
+                string adminSegment = null;
+                if (model.AdminPath != null || model.ExpectedAdminPath != null
+                    || Request.HasFormContentType && Request.Form.ContainsKey("SettingsModel.AdminPath"))
+                {
+                    if (!CanEditAdminPath())
+                        return StatusCode(403);
+                    adminSegment = AdminPanelAddress.Normalize(model.AdminPath);
+                    if (adminSegment == null)
+                        return UnprocessableEntity(new { error = "admin_path_invalid" });
+                    var saved = configurationHandler.ReadAdminPanelSettings();
+                    if (!string.Equals(model.ExpectedAdminPath, saved.RelativePath, StringComparison.Ordinal))
+                        return Conflict(new { error = "admin_path_changed" });
+                    if (adminSegment != saved.RelativePath && context.RequestServices.GetRequiredService<EngineRestart>().HasPendingRequest)
+                        return Conflict(new { error = "engine_restart_pending" });
+                    if (adminSegment != saved.RelativePath
+                        && (AdminPanelAddress.IsSystemOrStoragePath(context.RequestServices.GetRequiredService<IWebHostEnvironment>(), adminSegment)
+                            || AdminPanelAddress.IsUsedByPublicContent(db, adminSegment, Request.Host)))
+                        return Conflict(new { error = "admin_path_reserved" });
+                }
+                if (model.AccessSettings == null)
+                    return StatusCode(422);
                 IWebHostEnvironment env = null;
                 string cshtmlTemplate = null;
                 if (!string.IsNullOrEmpty(model.ProductBlockTemplate))
@@ -42,7 +66,7 @@ namespace Treynessen.Controllers
                     );
                 }
                 // [Комментарий ИИ-агента]: Оба текста подготовлены до первой публикации; повторное сохранение также восстанавливает представление после частичного отказа.
-                configurationHandler.ChangeConfigFile(model);
+                configurationHandler.ChangeConfigFile(model, adminSegment);
                 if (cshtmlTemplate != null)
                     PublishProductBlock(env.GetProductBlockTemplateFullPath(), env.GetProductBlockCshtmlFullPath(),
                         model.ProductBlockTemplate, cshtmlTemplate);

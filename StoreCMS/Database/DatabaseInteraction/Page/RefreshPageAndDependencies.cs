@@ -5,6 +5,7 @@ using Treynessen.Functions;
 using Treynessen.PagesManagement;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.Database
 {
@@ -13,7 +14,7 @@ namespace Treynessen.Database
         // ЭТОТ МЕТОД НЕ СОХРАНЯЕТ ИЗМЕНЕНИЯ, ТОЛЬКО ВНОСИТ ИХ
         // После изменения или удаления страницы-родителя, необходимо изменить все страницы, наследующиеся от
         // этой родительской страницы.
-        public static void RefreshPageAndDependencies(CMSDatabase db, Page page)
+        internal static void RefreshPageAndDependencies(CMSDatabase db, Page page, AdminPanelPathReservation reserved)
         {
             switch (page)
             {
@@ -41,7 +42,9 @@ namespace Treynessen.Database
                     pp.BreadcrumbsHtml = PagesManagementFunctions.GetBreadcrumbsHTML(pp);
                     break;
             }
+            reserved.CheckPath(page.RequestPath);
             PagesManagementFunctions.SetUniqueAliasName(db, page);
+            reserved.CheckPath(page.RequestPath);
             page.RequestPathHash = OtherFunctions.GetHashFromString(page.RequestPath);
             switch (page)
             {
@@ -49,14 +52,14 @@ namespace Treynessen.Database
                     List<UsualPage> usualPages = db.UsualPages.Where(p => p.PreviousPageID == up.ID).ToList();
                     List<CategoryPage> categoryPages = db.CategoryPages.Where(p => p.PreviousPageID == up.ID).ToList();
                     foreach (var u_page in usualPages)
-                        RefreshPageAndDependencies(db, u_page);
+                        RefreshPageAndDependencies(db, u_page, reserved);
                     foreach (var c_page in categoryPages)
-                        RefreshPageAndDependencies(db, c_page);
+                        RefreshPageAndDependencies(db, c_page, reserved);
                     break;
                 case CategoryPage cp:
                     List<ProductPage> productPages = db.ProductPages.Where(p => p.PreviousPageID == cp.ID).ToList();
                     foreach (var p_page in productPages)
-                        RefreshPageAndDependencies(db, p_page);
+                        RefreshPageAndDependencies(db, p_page, reserved);
                     break;
             }
         }

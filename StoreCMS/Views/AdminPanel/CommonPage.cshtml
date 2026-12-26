@@ -66,10 +66,14 @@
     {
     <link rel="stylesheet" type="text/css" href="@Html.Raw(Context.Items["PageStyle"])" />
     }
-    <link rel="stylesheet" href="/styles/admin_panel/delete_confirmation.css" />
+    <link rel="stylesheet" href="/styles/admin_panel/delete_confirmation.css?v=15c5" />
     <meta name="viewport" content="width=device-width">
 </head>
 <body>
+    @if (ViewData["ShowAdminPathRecommendation"] is true)
+    {
+        @await Html.PartialAsync("_AdminPathRecommendation")
+    }
     <dialog id="admin-delete-confirmation" role="alertdialog" aria-labelledby="admin-delete-title"
             aria-describedby="admin-delete-message" closedby="any">
         <h2 id="admin-delete-title"></h2>
@@ -98,7 +102,7 @@
                     <input type="hidden" name="pageID" value="@((int)AdminPanelPages.Exit)">
                     <input type="submit" id="exit-button" value="@Html.Raw(localization.Exit)">
                 </form>
-                <script src="/scripts/admin_panel/send_data.js?v=14e"></script>
+                <script src="/scripts/admin_panel/send_data.js?v=15c3-multi"></script>
                 <script src="/scripts/admin_panel/delete_confirmation.js"></script>
                 <script>
                     function responseFromExitRequest(request) {

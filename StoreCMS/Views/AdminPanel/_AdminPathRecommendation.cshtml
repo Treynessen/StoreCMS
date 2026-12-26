@@ -1,0 +1,18 @@
+@inject ISettingsLocalization localization
+@{
+    string adminUrl = Context.Request.PathBase.Add(Context.Request.Path).ToUriComponent();
+}
+<dialog id="admin-path-recommendation" aria-labelledby="admin-path-title" aria-describedby="admin-path-description">
+    <form method="dialog">
+        <button type="submit" class="admin-path-close" aria-label="@localization.CloseAdminPathRecommendation" autofocus>×</button>
+    </form>
+    <h2 id="admin-path-title">@localization.AdminPathRecommendationTitle</h2>
+    <p id="admin-path-description">@localization.AdminPathRecommendationText</p>
+    <form method="post" action="@adminUrl" class="delete-confirmation-actions">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DismissAdminPathRecommendation)">
+        <button type="submit" class="delete-confirmation-cancel">@localization.DismissAdminPathRecommendation</button>
+        <a class="delete-confirmation-confirm" href="@(adminUrl + "?pageID=" + (int)AdminPanelPages.Settings)">@localization.GoToSettings</a>
+    </form>
+</dialog>
+<script>document.getElementById('admin-path-recommendation').showModal();</script>

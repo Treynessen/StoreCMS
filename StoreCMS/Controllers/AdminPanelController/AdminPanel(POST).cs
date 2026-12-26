@@ -37,6 +37,13 @@ namespace Treynessen.Controllers
 
             HttpContext.Items["User"] = user;
 
+            return CanOccupyAdminPath(model.PageId)
+                ? WithAdminPathReservation(() => DispatchAdminPost(model))
+                : DispatchAdminPost(model);
+        }
+
+        private IActionResult DispatchAdminPost(Model model)
+        {
             switch (model.PageId)
             {
                 case AdminPanelPages.AddPage:
@@ -197,6 +204,10 @@ namespace Treynessen.Controllers
 
                 case AdminPanelPages.EditSettings:
                     return EditSettings(db, model.SettingsModel, HttpContext);
+                case AdminPanelPages.DismissAdminPathRecommendation:
+                    return DismissAdminPathRecommendation();
+                case AdminPanelPages.RestartEngine:
+                    return RestartEngine();
 
                 default:
                     return StatusCode(400);

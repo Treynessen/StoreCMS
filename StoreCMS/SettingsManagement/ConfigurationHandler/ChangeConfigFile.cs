@@ -1,11 +1,9 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Treynessen.Security;
 using Treynessen.AdminPanelTypes;
-using Treynessen.TemplatesManagement;
 
 namespace Treynessen.SettingsManagement
 {
@@ -13,20 +11,17 @@ namespace Treynessen.SettingsManagement
     {
         internal static readonly object WriteLock = new object();
 
-        public void ChangeConfigFile(SettingsModel model)
+        public void ChangeConfigFile(SettingsModel model) => ChangeConfigFile(model, null);
+
+        internal void ChangeConfigFile(SettingsModel model, string adminSegment)
         {
             ArgumentNullException.ThrowIfNull(model);
             ArgumentNullException.ThrowIfNull(model.AccessSettings);
             lock (WriteLock)
             {
-                JsonObject root;
-                using (var input = new FileStream(path, FileMode.Open, FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete))
-                    root = JsonNode.Parse(input, documentOptions: new JsonDocumentOptions
-                    {
-                        AllowTrailingCommas = true,
-                        CommentHandling = JsonCommentHandling.Skip
-                    }) as JsonObject ?? throw new InvalidDataException("Ожидается JSON-объект настроек.");
+                var root = ReadDocument();
+                if (adminSegment != null)
+                    SetValue(root, AdminPanelSection, "Path", adminSegment);
 
                 // [Комментарий ИИ-агента]: Читаем актуальный документ под общим lock; неизвестные секции и реквизиты БД не пересобираются из устаревшего IConfiguration.
                 SetValue(root, "ForcedGarbageCollectionSettings", "ValueToRun", model.ValueToRunForcedGarbageCollection.ToString(CultureInfo.InvariantCulture));
@@ -95,8 +90,7 @@ namespace Treynessen.SettingsManagement
                 })
                     SetValue(root, "AdminPanelAccessSettings", page.ToString(), ((int)(level ?? AccessLevel.VeryHigh)).ToString(CultureInfo.InvariantCulture));
 
-                string content = JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true });
-                TemplatesManagementFunctions.WriteCompleteTextFile(path, content);
+                WriteDocument(root);
             }
         }
 

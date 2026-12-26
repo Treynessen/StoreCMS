@@ -20,6 +20,9 @@
   "PageNotFoundSettings": {
     "PageNotFoundTemplateId": "0"
   },
+  "AdminPanelSettings": {
+    "Path": "admin"
+  },
   "AdminPanelAccessSettings": {
     "MainPage": "5",
     "GetVisitors": "5",

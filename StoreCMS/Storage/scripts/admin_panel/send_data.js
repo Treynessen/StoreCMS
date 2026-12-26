@@ -1,4 +1,4 @@
-﻿function getAdminUserValidationMessage(request) {
+function getAdminUserValidationMessage(request) {
     if (!request || (request.status !== 422 && request.status !== 409)) return null;
     let messages = request.status === 409 ? {
         user_login_taken: 'Пользователь с таким логином уже существует. Выберите другой логин.'
@@ -45,6 +45,22 @@ document.addEventListener('submit', function (event) {
 
 function showAdminPanelHttpError(request, formElement) {
     let status = request ? request.status : 0;
+    if (status === 409 || status === 422) {
+        const pathMessages = {
+            admin_path_invalid: 'Укажите адрес длиной до 256 символов с учётом начального слеша. Используйте латинские буквы, цифры, дефисы и подчёркивания. Сегменты разделяйте одним слешем.',
+            admin_path_changed: 'Адрес уже изменён в другом запросе. Обновите страницу настроек и проверьте сохранённое значение.',
+            admin_path_reserved: 'Адрес занят или зарезервирован. Укажите другой адрес.'
+        };
+        let code;
+        try { code = JSON.parse(request.responseText)?.error; }
+        catch (error) { }
+        if (typeof code === 'string' && Object.hasOwn(pathMessages, code)) {
+            const notice = formElement?.querySelector('#admin-path-error');
+            if (notice) notice.textContent = pathMessages[code];
+            else alert(pathMessages[code]);
+            return;
+        }
+    }
     let message;
     switch (status) {
         case 0:

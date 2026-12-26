@@ -19,6 +19,7 @@ using Treynessen.Database.Context;
 using Treynessen.ImagesManagement;
 using Treynessen.RequestManagement;
 using Treynessen.SettingsManagement;
+using Treynessen.Hosting;
 
 public class Startup
 {
@@ -33,7 +34,17 @@ public class Startup
         services.AddScoped(provider =>
         {
             IWebHostEnvironment env = provider.GetRequiredService<IWebHostEnvironment>();
-            return new ConfigurationHandler(env.GetConfigsFolderFullPath() + "config.json");
+            return new ConfigurationHandler(System.IO.Path.Combine(env.ContentRootPath, "Settings", "config.json"));
+        });
+        services.AddSingleton(provider =>
+        {
+            using var scope = provider.CreateScope();
+            try
+            {
+                var handler = scope.ServiceProvider.GetRequiredService<ConfigurationHandler>();
+                return new AdminPanelAddress(handler.ReadAdminPanelSettings().RelativePath);
+            }
+            catch (System.IO.InvalidDataException error) { throw new CmsStartupException("AdminPanelPathInvalid", error); }
         });
 
         bool slowSql = bool.TryParse(configuration["TechnicalLogging:SlowSqlEnabled"], out bool enabled) && enabled;
@@ -97,7 +108,7 @@ public class Startup
         });
     }
 
-    public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+    public void Configure(IApplicationBuilder app, IWebHostEnvironment env, AdminPanelAddress adminAddress)
     {
         if (env.IsDevelopment())
         {
@@ -129,15 +140,15 @@ public class Startup
                 defaults: new { controller = "Page", action = "SearchPage" }
             );
             routeBuilder.MapRoute(
+                name: "admin_panel",
+                template: "~/" + adminAddress.RelativePath,
+                defaults: new { controller = "AdminPanel", action = "AdminPanel" }
+            );
+            routeBuilder.MapRoute(
                 name: "some_page",
                 template: "{*requestString}",
                 defaults: new { controller = "Page", action = "RequestHandler" },
                 constraints: new { requestString = new RequestConstraint() }
-            );
-            routeBuilder.MapRoute(
-                name: "admin_panel",
-                template: "~/admin",
-                defaults: new { controller = "AdminPanel", action = "AdminPanel" }
             );
             routeBuilder.MapRoute(
                 name: "page_not_found",

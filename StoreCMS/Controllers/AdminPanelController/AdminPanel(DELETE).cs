@@ -34,9 +34,11 @@ namespace Treynessen.Controllers
             switch (pageID)
             {
                 case AdminPanelPages.DeletePage:
-                    DatabaseInteraction.DeletePage(db, PageType.Usual, itemID, HttpContext, out bool pageDeleted);
-                    if (pageDeleted) return StatusCode(200);
-                    else return StatusCode(404);
+                    return WithAdminPathReservation(() =>
+                    {
+                        DatabaseInteraction.DeletePage(db, PageType.Usual, itemID, HttpContext, out bool pageDeleted);
+                        return StatusCode(pageDeleted ? 200 : 404);
+                    });
 
                 case AdminPanelPages.DeleteCategory:
                     DatabaseInteraction.DeletePage(db, PageType.Category, itemID, HttpContext, out bool categoryDeleted);

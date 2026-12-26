@@ -14,6 +14,7 @@ using Treynessen.PagesManagement;
 using Treynessen.ImagesManagement;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.Database
 {
@@ -53,6 +54,7 @@ namespace Treynessen.Database
                 {
                     if (page is UsualPage up)
                     {
+                        var reserved = AdminPanelPathReservation.Read(context);
                         // Получаем все зависимые страницы
                         List<UsualPage> usualPages = db.UsualPages.Where(p => p.PreviousPageID == up.ID).ToList();
                         List<CategoryPage> categoryPages = db.CategoryPages.Where(p => p.PreviousPageID == up.ID).ToList();
@@ -62,12 +64,12 @@ namespace Treynessen.Database
                         foreach (var u_page in usualPages)
                         {
                             u_page.PreviousPageID = up.PreviousPageID;
-                            RefreshPageAndDependencies(db, u_page);
+                            RefreshPageAndDependencies(db, u_page, reserved);
                         }
                         foreach (var c_page in categoryPages)
                         {
                             c_page.PreviousPageID = up.PreviousPageID;
-                            RefreshPageAndDependencies(db, c_page);
+                            RefreshPageAndDependencies(db, c_page, reserved);
                         }
                     }
                     else if (page is CategoryPage cp)

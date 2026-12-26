@@ -7,10 +7,14 @@
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment env
 @{
     Layout = "CommonPage";
+    string activeAdminPath = ViewData["ActiveAdminPath"] as string;
+    string savedAdminPath = ViewData["SavedAdminPath"] as string;
+    bool canEditAdminPath = ViewData["CanEditAdminPath"] is true;
+    string engineGeneration = ViewData["EngineGeneration"] as string;
     User user = Context.Items["User"] as User;
     Context.Items["PageName"] = localization.PageName;
     AccessLevelConfiguration accessLevelConfiguration = Context.Items["AccessLevelConfiguration"] as AccessLevelConfiguration;
-    Context.Items["PageStyle"] = "/styles/admin_panel/settings.css";
+    Context.Items["PageStyle"] = "/styles/admin_panel/settings.css?v=15c6.2-divider";
     Template[] templates = Context.Items["Templates"] as Template[];
     int? searchPageTemplateId = null;
     try
@@ -99,7 +103,15 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                 @if (SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, Context))
                 {
                 <input type="hidden" name="pageID" value="@((int)AdminPanelPages.EditSettings)">
-                <input id="save-settings-button" type="submit" value="@Html.Raw(localization.SaveButton)">
+                <div class="settings-actions">
+                    @if (engineGeneration != null)
+                    {
+                        <button id="restart-engine-button" type="button" data-generation="@engineGeneration"
+                                data-page-id="@((int)AdminPanelPages.RestartEngine)"
+                                data-admin-url="@Context.Request.PathBase.Add(Context.Request.Path).ToUriComponent()">@localization.RestartEngine</button>
+                    }
+                    <input id="save-settings-button" type="submit" value="@Html.Raw(localization.SaveButton)">
+                </div>
                 <script>
                     function responseHandler(request) {
                         if (request.status === 200) {
@@ -107,10 +119,47 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                             location.reload();
                         }
                     }
-                    document.getElementById('save-settings-button').addEventListener('click', createSendDataEventHandler('POST', 'save-settings', responseHandler));
-                    document.getElementById('ProductBlockTemplate').addEventListener('keydown', insertTabEventHandler);
+                    const saveSettings = createSendDataEventHandler('POST', 'save-settings', responseHandler);
+                    document.getElementById('save-settings-button').addEventListener('click', function (event) {
+                        document.getElementById('admin-path-error').textContent = '';
+                        saveSettings(event);
+                    });
+                    document.addEventListener('DOMContentLoaded', function () {
+                        document.getElementById('ProductBlockTemplate')?.addEventListener('keydown', insertTabEventHandler);
+                    });
                 </script>
                 }
+                <table id="admin-panel-settings">
+                    <tr><td colspan="2">@localization.AdminPanelSettings</td></tr>
+                    <tr>
+                        <td><label for="admin-path">@localization.AdminPanelAddress</label></td>
+                        <td class="without-padding">
+                            @if (canEditAdminPath)
+                            {
+                                <input id="admin-path" type="text" name="SettingsModel.AdminPath"
+                                       value="/@savedAdminPath" maxlength="@(AdminPanelAddress.MaximumPathLength + 1)" aria-describedby="admin-path-error admin-path-restart">
+                                <input type="hidden" name="SettingsModel.ExpectedAdminPath" value="@savedAdminPath">
+                            }
+                            else
+                            {
+                                <input id="admin-path" type="text" value="/@savedAdminPath" disabled>
+                            }
+                            <div id="admin-path-error" class="admin-path-notice" role="alert"></div>
+                            @if (savedAdminPath != activeAdminPath)
+                            {
+                                <div id="admin-path-restart" class="admin-path-notice">@localization.RestartForAdminPanelAddress</div>
+                            }
+                            else
+                            {
+                                <div id="admin-path-restart" hidden></div>
+                            }
+                        </td>
+                    </tr>
+                    <tr class="with-padding">
+                        <td>@localization.ActiveAdminPanelAddress</td>
+                        <td>@Context.Request.PathBase/@activeAdminPath</td>
+                    </tr>
+                </table>
                 @*IMMEDIATE GARBAGE COLLECTION*@
                 <table>
                     <tr><td colspan="2">@Html.Raw(localization.ForcedGarbageCollection)</td></tr>
@@ -270,3 +319,20 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                     }
                 </table>
             </form>
+@if (engineGeneration != null)
+{
+    <dialog id="restart-engine-dialog" class="admin-restart-dialog" role="alertdialog"
+            aria-labelledby="restart-engine-title" aria-describedby="restart-engine-message"
+            data-waiting="@localization.RestartEngineWaiting" data-unavailable="@localization.RestartEngineUnavailable"
+            data-failed="@localization.RestartEngineFailed" data-timeout="@localization.RestartEngineTimeout"
+            data-close="@localization.CloseAdminPathRecommendation">
+        <h2 id="restart-engine-title">@localization.RestartEngine</h2>
+        <p id="restart-engine-message" aria-live="polite">@localization.RestartEngineConfirmation</p>
+        <div class="delete-confirmation-actions">
+            <button type="button" class="delete-confirmation-cancel" autofocus>@localization.CancelRestart</button>
+            <button type="button" class="delete-confirmation-confirm">@localization.ConfirmRestart</button>
+        </div>
+        <a id="restart-engine-return" hidden>@localization.GoToSettings</a>
+    </dialog>
+    <script src="/scripts/admin_panel/restart_engine.js?v=15c6.2"></script>
+}

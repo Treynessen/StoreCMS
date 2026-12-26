@@ -47,7 +47,7 @@ internal enum StartupReason
     ValidationUnavailable, BootstrapOutcomeUnconfirmed, InstallationUnavailable, CommitNotAcknowledged, ConcurrentOperation,
     PermissionDenied, BeforeCommitFailure, InstallationRequiresReview, SchemaNotAccepted, InspectionUnavailable,
     ExplicitPermissionRequired, AdvisoryPermissionMissing, AdvisoryLockBusy, PostInsertInvariantFailed, TargetMismatch,
-    WriteTransactionRequired
+    WriteTransactionRequired, AdminPanelPathInvalid, AdminPanelPathConflict
 }
 
 internal sealed record TechnicalEvent(TechnicalCode Code, Operation Operation,

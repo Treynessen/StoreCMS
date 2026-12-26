@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Treynessen.Hosting;
@@ -13,6 +14,18 @@ public class Program
     {
         using var cancellation = new CancellationTokenSource();
         using var journal = new TechnicalJournal();
+        var supervised = Environment.GetEnvironmentVariable(WorkerProtocol.ManagedWorkerEnvironment) == "1"
+            && Console.IsInputRedirected;
+        Environment.SetEnvironmentVariable(WorkerProtocol.ManagedWorkerEnvironment, null);
+        using var control = supervised ? Console.OpenStandardInput() : null;
+        if (control != null)
+            _ = EngineRestart.WatchSupervisorAsync(control, cancellation);
+        using var terminate = OperatingSystem.IsWindows() ? null :
+            PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+            {
+                context.Cancel = true;
+                cancellation.Cancel();
+            });
         var phase = Operation.BuildHost;
         ConsoleCancelEventHandler cancel = (_, eventArgs) =>
         {
@@ -24,8 +37,9 @@ public class Program
         {
             journal.Record("StoreCMS.Startup", LogLevel.Information, default,
                 new TechnicalEvent(TechnicalCode.Starting, Operation.BuildHost), durableStartupSignal: true);
-            using var host = CleanupHost.Create(CmsStartup.CreateHostBuilder(args, journal).Build());
+            using var host = CleanupHost.Create(CmsStartup.CreateHostBuilder(args, journal, supervised).Build());
             var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+            var restart = host.Services.GetRequiredService<EngineRestart>();
             using var ready = lifetime.ApplicationStarted.Register(() => journal.Record("StoreCMS.Startup", LogLevel.Information,
                 default, new TechnicalEvent(TechnicalCode.Ready, Operation.StartHost)));
             using var stopping = lifetime.ApplicationStopping.Register(() => phase = Operation.StopHost);
@@ -36,7 +50,8 @@ public class Program
             await Microsoft.Extensions.Hosting.HostingAbstractionsHostExtensions.RunAsync(host, cancellation.Token);
             journal.Record("StoreCMS.Startup", LogLevel.Information, default,
                 new TechnicalEvent(TechnicalCode.Stopped, Operation.StopHost));
-            return 0;
+            return restart.IsRequested && !cancellation.IsCancellationRequested
+                ? WorkerProtocol.RestartExitCode : 0;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {

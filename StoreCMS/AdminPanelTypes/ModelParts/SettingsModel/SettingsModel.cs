@@ -2,6 +2,8 @@
 {
     public class SettingsModel
     {
+        public string AdminPath { get; set; }
+        public string ExpectedAdminPath { get; set; }
         public uint ValueToRunForcedGarbageCollection { get; set; }
         public string ProductBlockTemplate { get; set; }
         public int? MaxNumberOfSymbolsInSearchQuery { get; set; }

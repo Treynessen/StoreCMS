@@ -3,6 +3,23 @@
     public interface ISettingsLocalization
     {
         string PageName { get; }
+        string AdminPanelSettings { get; }
+        string AdminPanelAddress { get; }
+        string ActiveAdminPanelAddress { get; }
+        string RestartForAdminPanelAddress { get; }
+        string RestartEngine { get; }
+        string RestartEngineConfirmation { get; }
+        string RestartEngineWaiting { get; }
+        string RestartEngineUnavailable { get; }
+        string RestartEngineFailed { get; }
+        string RestartEngineTimeout { get; }
+        string CancelRestart { get; }
+        string ConfirmRestart { get; }
+        string AdminPathRecommendationTitle { get; }
+        string AdminPathRecommendationText { get; }
+        string DismissAdminPathRecommendation { get; }
+        string GoToSettings { get; }
+        string CloseAdminPathRecommendation { get; }
 
         string AccessLevelSettings { get; }
         string AccessLevelToAdminPanel { get; }

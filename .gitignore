@@ -55,6 +55,7 @@
 !/StoreCMS/Storage/scripts/admin_panel/checkbox_event_handler.js
 !/StoreCMS/Storage/scripts/admin_panel/delete_confirmation.js
 !/StoreCMS/Storage/scripts/admin_panel/insert_tab.js
+!/StoreCMS/Storage/scripts/admin_panel/restart_engine.js
 !/StoreCMS/Storage/scripts/admin_panel/send_data.js
 !/StoreCMS/Storage/scripts/admin_panel/send_file.js
 !/StoreCMS/Storage/styles/admin_panel/admin_panel.css

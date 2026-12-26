@@ -9,6 +9,7 @@ namespace Treynessen.Controllers
         public IActionResult MainPage()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.MainPage;
+            PrepareAdminPathRecommendation();
             return View("MainPage/MainPage");
         }
     }

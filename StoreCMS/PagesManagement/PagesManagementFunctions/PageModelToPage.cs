@@ -9,6 +9,7 @@ using Treynessen.Extensions;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.PagesManagement
 {
@@ -108,9 +109,11 @@ namespace Treynessen.PagesManagement
             if (model.ID.HasValue)
                 page.ID = model.ID.Value;
 
+            var reserved = AdminPanelPathReservation.Read(context);
             if (!model.IsMainPage)
             {
                 page.RequestPath += page.Alias;
+                reserved.CheckPath(page.RequestPath);
                 SetUniqueAliasName(db, page);
             }
 
@@ -127,6 +130,7 @@ namespace Treynessen.PagesManagement
                 }
             }
 
+            reserved.CheckPath(page.RequestPath);
             page.RequestPathHash = OtherFunctions.GetHashFromString(page.RequestPath);
 
             page.BreadcrumbsHtml = GetBreadcrumbsHTML(page);

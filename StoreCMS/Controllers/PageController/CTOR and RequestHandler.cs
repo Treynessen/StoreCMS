@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
 using System;
 using Microsoft.Extensions.Logging;
 using Treynessen.LogManagement;
+using Microsoft.Extensions.DependencyInjection;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.Controllers
 {
@@ -32,7 +34,10 @@ namespace Treynessen.Controllers
                     TrySetVisitorInfo(pp.ID, PagesManagement.PageType.Product);
                     return ProductPage(pp);
                 default:
-                    return Redirect(HttpContext.Items["Redirection"] as string);
+                    var target = HttpContext.Items["Redirection"] as string;
+                    var address = HttpContext.RequestServices.GetRequiredService<AdminPanelAddress>();
+                    return AdminPanelAddress.RedirectsTo(target, address.RelativePath, Request.Host)
+                        ? PageNotFound() : Redirect(target);
             }
         }
 

@@ -5,10 +5,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.LogManagement;
 
-internal sealed class TechnicalHttp(RequestDelegate next, ILoggerFactory loggerFactory, IWebHostEnvironment environment)
+internal sealed class TechnicalHttp(RequestDelegate next, ILoggerFactory loggerFactory, IWebHostEnvironment environment,
+    AdminPanelAddress adminAddress)
 {
     private readonly ILogger logger = loggerFactory.CreateLogger("StoreCMS.Http");
     private const int SlowRequestMs = 1000;
@@ -17,7 +19,7 @@ internal sealed class TechnicalHttp(RequestDelegate next, ILoggerFactory loggerF
     {
         var scope = new RequestLogScope
         {
-            Operation = context.Request.Path.Equals("/admin", StringComparison.OrdinalIgnoreCase) ? Operation.Admin
+            Operation = adminAddress.Matches(context.Request.Path) ? Operation.Admin
                 : context.Request.Path.Equals("/search", StringComparison.OrdinalIgnoreCase) ? Operation.Search : Operation.PublicPage
         };
         context.Features.Set(scope);

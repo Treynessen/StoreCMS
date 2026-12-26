@@ -8,6 +8,7 @@ using Treynessen.Extensions;
 using Treynessen.Localization;
 using Treynessen.LogManagement;
 using Treynessen.Database.Context;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.FileManagerManagement
 {
@@ -45,7 +46,10 @@ namespace Treynessen.FileManagerManagement
                 return;
             }
             folderName = GetUniqueFileOrFolderName(path, folderName);
-            Directory.CreateDirectory($"{path}{folderName}");
+            string target = Path.Combine(path, folderName);
+            string relativePath = Path.GetRelativePath(env.GetStorageFolderFullPath(), target).Replace('\\', '/');
+            AdminPanelPathReservation.Read(context).CheckPath("/" + relativePath);
+            Directory.CreateDirectory(target);
             successfullyCreated = true;
 
             LogManagementFunctions.AddAdminPanelLog(

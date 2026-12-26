@@ -8,6 +8,7 @@ using Treynessen.LogManagement;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
+using Treynessen.SettingsManagement;
 
 namespace Treynessen.Database
 {
@@ -30,6 +31,7 @@ namespace Treynessen.Database
             }
             model.RequestPath = GetCorrectUrlPath(model.RequestPath);
             model.RedirectionPath = GetCorrectUrlPath(model.RedirectionPath);
+            AdminPanelPathReservation.Read(context).CheckRedirection(model.RequestPath, model.RedirectionPath, context.Request.Host);
             if (model.RequestPath.Equals(model.RedirectionPath, StringComparison.Ordinal))
             {
                 successfullyCompleted = false;

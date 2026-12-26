@@ -15,6 +15,7 @@ using Treynessen.Security.Installation.Automatic;
 using Treynessen.Security.Installation.Bootstrap;
 using Treynessen.SettingsManagement;
 using Treynessen.LogManagement;
+using Treynessen.Database.Context;
 
 namespace Treynessen.Hosting;
 
@@ -28,7 +29,7 @@ public static class CmsStartup
 {
     public static IHostBuilder CreateHostBuilder(string[] args) => CreateHostBuilder(args, null);
 
-    internal static IHostBuilder CreateHostBuilder(string[] args, TechnicalJournal journal) => Host.CreateDefaultBuilder(args)
+    internal static IHostBuilder CreateHostBuilder(string[] args, TechnicalJournal journal, bool supervised = false) => Host.CreateDefaultBuilder(args)
         .ConfigureLogging((context, logging) =>
         {
             logging.ClearProviders();
@@ -43,6 +44,8 @@ public static class CmsStartup
         })
         .ConfigureServices((context, services) =>
         {
+            services.AddSingleton(provider =>
+                new EngineRestart(supervised, provider.GetRequiredService<IHostApplicationLifetime>()));
             // [Комментарий ИИ-агента]: Imports готовы до настройки Razor и запуска установки, HTTP и фоновых служб.
             try { RazorViewImports.Initialize(context.HostingEnvironment.ContentRootPath); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -59,7 +62,7 @@ public static class CmsStartup
             .UseSetting(WebHostDefaults.PreventHostingStartupKey, "true")
             .UseStartup<Startup>());
 
-    public static Task InitializeAsync(IServiceProvider services, CancellationToken token = default)
+    public static async Task InitializeAsync(IServiceProvider services, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         using var scope = services.CreateScope();
@@ -72,6 +75,10 @@ public static class CmsStartup
             throw new CmsStartupException("ConfigurationUnavailable", error);
         }
         string connectionString = ValidateConfiguration(configuration);
+        var address = services.GetRequiredService<AdminPanelAddress>();
+        var environment = services.GetRequiredService<IWebHostEnvironment>();
+        if (AdminPanelAddress.IsSystemOrStoragePath(environment, address.RelativePath))
+            throw new CmsStartupException("AdminPanelPathConflict");
         string language = configuration.GetConfigValue("LanguageSettings:CurrentLanguage");
         if (language != null)
         {
@@ -87,7 +94,11 @@ public static class CmsStartup
                     Operation.ReadConfiguration, FailureStage.ConfigureCulture), error);
             }
         }
-        return InitializeDatabaseAsync(connectionString, logger, token);
+        await InitializeDatabaseAsync(connectionString, logger, token);
+        token.ThrowIfCancellationRequested();
+        if (AdminPanelAddress.IsUsedByPublicContent(scope.ServiceProvider.GetRequiredService<CMSDatabase>(), address.RelativePath))
+            throw new CmsStartupException("AdminPanelPathConflict");
+        configuration.ResetAdminPathRecommendation(address.RelativePath);
     }
 
     private static async Task InitializeDatabaseAsync(string connectionString, ILogger logger, CancellationToken token)
