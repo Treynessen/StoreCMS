@@ -19,6 +19,7 @@ namespace Treynessen.Controllers
             ViewData["SavedAdminPath"] = HttpContext.RequestServices.GetRequiredService<ConfigurationHandler>().ReadAdminPanelSettings().RelativePath;
             var canEditAdminPath = CanEditAdminPath();
             ViewData["CanEditAdminPath"] = canEditAdminPath;
+            ViewData["CanExportDatabaseBackup"] = CanExportDatabaseBackup(GetAuthenticatedUser());
             if (canEditAdminPath && SecurityFunctions.HasAccessTo(
                 AdminPanelPages.RestartEngine, GetAuthenticatedUser(), HttpContext))
             {

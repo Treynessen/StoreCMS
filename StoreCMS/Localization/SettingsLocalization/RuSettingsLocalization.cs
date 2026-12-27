@@ -1,4 +1,4 @@
-﻿namespace Treynessen.Localization
+namespace Treynessen.Localization
 {
     public class RuSettingsLocalization : ISettingsLocalization
     {
@@ -108,5 +108,15 @@
         public string SaveButton => "Сохранить";
 
         public string SettingsSaved => "Настройки сохранены";
+
+        public string DatabaseBackupTitle => "Резервное копирование базы данных";
+        public string DatabaseBackupDownload => "Скачать резервную копию";
+        public string DatabaseBackupDescription => "Копия содержит данные базы. Изображения, настройки и другие файлы сайта сохраняются отдельно.";
+        public string DatabaseBackupPreparing => "Формируем резервную копию…";
+        public string DatabaseBackupReady => "Файл сформирован. Скачивание началось.";
+        public string DatabaseBackupBusy => "Резервная копия уже формируется или скачивается.";
+        public string DatabaseBackupTooLarge => "Размер резервной копии превышает 128 МиБ.";
+        public string DatabaseBackupTimeout => "Формирование резервной копии превысило допустимое время.";
+        public string DatabaseBackupFailed => "Не удалось сформировать резервную копию.";
     }
 }

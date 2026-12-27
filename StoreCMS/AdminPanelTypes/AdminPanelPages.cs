@@ -1,4 +1,4 @@
-﻿namespace Treynessen.AdminPanelTypes
+namespace Treynessen.AdminPanelTypes
 {
     public enum AdminPanelPages
     {
@@ -76,6 +76,7 @@
         Exit,
         ChangeInitialPassword,
         DismissAdminPathRecommendation,
-        RestartEngine
+        RestartEngine,
+        DownloadDatabaseBackup
     }
 }

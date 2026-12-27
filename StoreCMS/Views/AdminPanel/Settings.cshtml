@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Html;
+@using Microsoft.AspNetCore.Html;
 @using Treynessen.Functions;
 @using Treynessen.Extensions;
 @using Treynessen.SettingsManagement;
@@ -14,7 +14,7 @@
     User user = Context.Items["User"] as User;
     Context.Items["PageName"] = localization.PageName;
     AccessLevelConfiguration accessLevelConfiguration = Context.Items["AccessLevelConfiguration"] as AccessLevelConfiguration;
-    Context.Items["PageStyle"] = "/styles/admin_panel/settings.css?v=15c6.2-divider";
+    Context.Items["PageStyle"] = "/styles/admin_panel/settings.css?v=15e3.2";
     Template[] templates = Context.Items["Templates"] as Template[];
     int? searchPageTemplateId = null;
     try
@@ -98,11 +98,8 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
 };
 }
 <script src="/scripts/admin_panel/insert_tab.js"></script>
-            <form id="save-settings" method="post" data-admin-ajax>
-                @Html.AntiForgeryToken()
-                @if (SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, Context))
-                {
-                <input type="hidden" name="pageID" value="@((int)AdminPanelPages.EditSettings)">
+@if (SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, Context))
+{
                 <div class="settings-actions">
                     @if (engineGeneration != null)
                     {
@@ -110,8 +107,75 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                                 data-page-id="@((int)AdminPanelPages.RestartEngine)"
                                 data-admin-url="@Context.Request.PathBase.Add(Context.Request.Path).ToUriComponent()">@localization.RestartEngine</button>
                     }
-                    <input id="save-settings-button" type="submit" value="@Html.Raw(localization.SaveButton)">
+                    <input id="save-settings-button" type="submit" form="save-settings" value="@Html.Raw(localization.SaveButton)">
                 </div>
+}
+@if (ViewData["CanExportDatabaseBackup"] is true)
+{
+    <section class="database-backup" aria-labelledby="database-backup-title">
+        <h2 id="database-backup-title">@localization.DatabaseBackupTitle</h2>
+        <p id="database-backup-description">@localization.DatabaseBackupDescription</p>
+        <form id="database-backup-form" class="settings-actions" method="post" asp-antiforgery="false"
+              action="@Context.Request.PathBase.Add(Context.Request.Path).ToUriComponent()"
+              data-preparing="@localization.DatabaseBackupPreparing" data-ready="@localization.DatabaseBackupReady"
+              data-busy="@localization.DatabaseBackupBusy" data-size="@localization.DatabaseBackupTooLarge"
+              data-timeout="@localization.DatabaseBackupTimeout" data-failed="@localization.DatabaseBackupFailed">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DownloadDatabaseBackup)">
+            <input type="hidden" name="backupRequestId">
+            <button type="submit" aria-describedby="database-backup-description">@localization.DatabaseBackupDownload</button>
+        </form>
+        <p id="database-backup-status" role="status"></p>
+    </section>
+    <script>
+        (() => {
+            const form = document.getElementById('database-backup-form');
+            const button = form.querySelector('button');
+            const status = document.getElementById('database-backup-status');
+            const requestId = form.elements.namedItem('backupRequestId');
+            const cookiePath = new URL(form.action).pathname;
+            const messages = new Set(['ready', 'busy', 'size', 'timeout', 'failed']);
+            let interval;
+
+            function finish(code) {
+                if (!interval) return;
+                clearInterval(interval);
+                interval = undefined;
+                status.textContent = form.dataset[code];
+                button.disabled = false;
+            }
+
+            function readStatus() {
+                const name = 'StoreCMS.Backup.' + requestId.value;
+                const cookie = document.cookie.split('; ').find(value => value.startsWith(name + '='));
+                if (!cookie) return false;
+                document.cookie = name + '=; Max-Age=0; Path=' + cookiePath + '; Secure; SameSite=Strict';
+                const code = cookie.slice(name.length + 1);
+                finish(messages.has(code) ? code : 'failed');
+                return true;
+            }
+
+            form.addEventListener('submit', event => {
+                if (interval) {
+                    event.preventDefault();
+                    return;
+                }
+                requestId.value = crypto.randomUUID().replaceAll('-', '');
+                button.disabled = true;
+                status.textContent = form.dataset.preparing;
+                const started = Date.now();
+                interval = setInterval(() => {
+                    if (!readStatus() && Date.now() - started > 130000) finish('failed');
+                }, 200);
+            });
+        })();
+    </script>
+}
+            <form id="save-settings" method="post" data-admin-ajax>
+                @Html.AntiForgeryToken()
+                @if (SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, Context))
+                {
+                <input type="hidden" name="pageID" value="@((int)AdminPanelPages.EditSettings)">
                 <script>
                     function responseHandler(request) {
                         if (request.status === 200) {

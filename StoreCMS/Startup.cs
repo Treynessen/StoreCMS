@@ -16,6 +16,7 @@ using Treynessen.Middlewares;
 using Treynessen.Localization;
 using Treynessen.LogManagement;
 using Treynessen.Database.Context;
+using Treynessen.Database.Backup;
 using Treynessen.ImagesManagement;
 using Treynessen.RequestManagement;
 using Treynessen.SettingsManagement;
@@ -55,6 +56,11 @@ public class Startup
             options.UseNpgsql(configHandler.DbConfiguration["ConnectionString"]);
             if (slowSql) options.AddInterceptors(provider.GetRequiredService<SlowCommandLog>());
         });
+
+        services.AddScoped(provider => new DatabaseBackupExporter(
+            provider.GetRequiredService<ConfigurationHandler>().DbConfiguration["ConnectionString"],
+            provider.GetRequiredService<IWebHostEnvironment>().ContentRootPath,
+            provider.GetRequiredService<ILogger<DatabaseBackupExporter>>()));
 
         services.AddTransient(provider =>
         {

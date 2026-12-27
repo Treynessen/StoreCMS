@@ -19,7 +19,8 @@ internal enum TechnicalCode
     TemplateRenderFailed = 4101, ChunkRenderFailed = 4102, ProductBlockRenderFailed = 4103,
     ImageRejected = 4301, ImageFailed = 4302, ImageRevisionInvalid = 4303,
     FileOperationFailed = 4401, CleanupPhaseFailed = 5101, CleanupPhaseCompleted = 5102,
-    CleanupStopFailed = 5103, CleanupPhaseCancelled = 5104
+    CleanupStopFailed = 5103, CleanupPhaseCancelled = 5104,
+    DatabaseBackupCompleted = 5301, DatabaseBackupFailed = 5302, DatabaseBackupCancelled = 5303
 }
 
 internal enum Operation
@@ -29,7 +30,7 @@ internal enum Operation
     ChangeInitialPassword, EditProfile, AddSynonym, AuditAfterCommit, ReadAudit, ExecuteCommand,
     RenderTemplate, RenderChunk, RenderProductBlock, UploadImage, GenerateImage, ReadImageRevision,
     UploadFile, WriteView, PublishProductBlock, EditProduct, DeleteProduct, DeletePage,
-    RenameImage, ArchiveAudit, DeleteVisitors, StopCleanup, WriteJournal
+    RenameImage, ArchiveAudit, DeleteVisitors, StopCleanup, WriteJournal, DatabaseBackup
 }
 
 internal enum CommitOutcome { Unspecified, NotAttempted, RolledBack, Committed, Unknown }

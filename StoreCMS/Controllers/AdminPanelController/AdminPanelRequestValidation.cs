@@ -37,6 +37,7 @@ namespace Treynessen.Controllers
                 case AdminPanelPages.EditSettings:
                 case AdminPanelPages.DismissAdminPathRecommendation:
                 case AdminPanelPages.RestartEngine:
+                case AdminPanelPages.DownloadDatabaseBackup:
                     return method == "POST";
                 case AdminPanelPages.AddProductImage:
                 case AdminPanelPages.UploadFile:

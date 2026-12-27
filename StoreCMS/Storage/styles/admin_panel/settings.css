@@ -1,4 +1,4 @@
-﻿table:not(:last-child) {
+table:not(:last-child) {
     margin-bottom: 1vh;
 }
 
@@ -108,4 +108,33 @@ tr.with-padding > td{
 .settings-actions > :is(button, input[type="submit"]):hover {
     background: #00a8ff;
     cursor: pointer;
+}
+
+.database-backup {
+    border: 1px solid;
+    box-shadow: inset 0 0 0 1px currentColor;
+    padding: .8vh;
+    margin-bottom: 1vh;
+}
+
+.database-backup > h2,
+.database-backup > p {
+    margin: 0 0 .5em;
+}
+
+.database-backup > h2 {
+    font-size: 1.15rem;
+}
+
+.database-backup > .settings-actions {
+    justify-content: flex-start;
+}
+
+.database-backup button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+#database-backup-status:empty {
+    display: none;
 }

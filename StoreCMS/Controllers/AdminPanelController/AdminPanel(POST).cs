@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Treynessen.Security;
@@ -11,7 +12,7 @@ namespace Treynessen.Controllers
     public partial class AdminPanelController : Controller
     {
         [HttpPost]
-        public IActionResult AdminPanel(Model model, LoginFormModel loginFormModel)
+        public async Task<IActionResult> AdminPanel(Model model, LoginFormModel loginFormModel, string backupRequestId)
         {
             HttpContext.Items["LogLocalization"] = localization;
             User user = null;
@@ -36,6 +37,9 @@ namespace Treynessen.Controllers
                 return StatusCode(403);
 
             HttpContext.Items["User"] = user;
+
+            if (model.PageId == AdminPanelPages.DownloadDatabaseBackup)
+                return await DownloadDatabaseBackupAsync(user, backupRequestId);
 
             return CanOccupyAdminPath(model.PageId)
                 ? WithAdminPathReservation(() => DispatchAdminPost(model))

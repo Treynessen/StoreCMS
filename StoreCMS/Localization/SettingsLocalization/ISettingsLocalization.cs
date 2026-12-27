@@ -1,4 +1,4 @@
-﻿namespace Treynessen.Localization
+namespace Treynessen.Localization
 {
     public interface ISettingsLocalization
     {
@@ -108,5 +108,15 @@
         string SaveButton { get; }
 
         string SettingsSaved { get; }
+
+        string DatabaseBackupTitle { get; }
+        string DatabaseBackupDownload { get; }
+        string DatabaseBackupDescription { get; }
+        string DatabaseBackupPreparing { get; }
+        string DatabaseBackupReady { get; }
+        string DatabaseBackupBusy { get; }
+        string DatabaseBackupTooLarge { get; }
+        string DatabaseBackupTimeout { get; }
+        string DatabaseBackupFailed { get; }
     }
 }
