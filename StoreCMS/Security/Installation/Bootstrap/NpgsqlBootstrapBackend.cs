@@ -98,7 +98,7 @@ internal sealed class NpgsqlBootstrapTransaction : IBootstrapTransaction
     public async Task<InstallationResult> ValidateAfterLocksAsync(CancellationToken token)
     {
         var catalog = await PostgreSqlInstallationValidator.ReadCatalogAsync(connection, transaction, "public", token, automatic);
-        var result = InstallationEvaluator.CheckCatalog(catalog, automatic)
+        var result = InstallationEvaluator.CheckCatalog(catalog, automatic, publicTemplates: true, feeds: automatic, stock: automatic)
             ?? PostgreSqlInstallationValidator.EvaluateData(await ReadDataAsync(token), automatic);
         if (automatic) await Automatic.NpgsqlAutomaticInstallationBackend.VerifyReceiptAsync(connection, transaction, result, token);
         return result;

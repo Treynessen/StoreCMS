@@ -13,7 +13,7 @@
             }
             @foreach (var log in Model.AdminPanelLogs)
             {
-            <p class="log"><b>@log.Time.ToShortTimeString()</b> - @Html.Raw(log.Info)</p>
+            <p class="log"><b>@log.Time.ToShortTimeString()</b> - @log.Info</p>
             }
             <form id="get-log">
                 <input type="hidden" name="pageID" value="@((int)AdminPanelPages.GetUserLog)">

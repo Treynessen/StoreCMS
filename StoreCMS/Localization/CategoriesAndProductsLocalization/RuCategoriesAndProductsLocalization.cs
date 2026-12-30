@@ -31,8 +31,10 @@
         public string Price => "Цена";
         public string OldPrice => "Старая цена";
         public string Barcode => "Штрих-код";
+        public string Article => "Артикул";
         public string ShortDescription => "Краткое описание";
         public string SpecialProduct => "Специальный товар";
+        public string InStock => "Товар в наличии";
         public string AddParagraphTag => "Добавить тег &lt;p&gt; к строкам";
         public string PageDescription => "Description в meta-теге";
         public string PageKeywords => "Keywords в meta-теге";
@@ -42,6 +44,7 @@
         public string WithoutPreviousPage => "Независимая страница";
         public string Alias => "Псевдоним страницы";
         public string Published => "Опубликована";
+        public string ProductPublished => "Опубликован";
         public string IsIndex => "Поисковым системам доступна индексация страницы";
         public string IsFollow => "Поисковым системам доступен переход по ссылкам";
         public string Content => "Содержимое страницы";

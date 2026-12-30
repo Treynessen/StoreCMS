@@ -6,6 +6,12 @@ namespace Treynessen.Database.Backup;
 
 internal static class BackupSchema
 {
+    internal const int CurrentVersion = 2;
+    internal const string CurrentProfile = "E21";
+    internal const string ProductsTable = "ProductPages";
+    internal const int LegacyTableCount = 13;
+    internal const string ProductBlockTable = "ProductBlock";
+    internal const string FeedsTable = "Feeds";
     internal enum Kind { Integer, BigInt, Boolean, Text, LocalTime, UtcTime }
 
     internal sealed record Column(string Name, Kind Type)
@@ -17,7 +23,7 @@ internal static class BackupSchema
 
     internal sealed record Table(string Name, Column[] Columns)
     {
-        internal bool HasSequence => Name != "SecurityInstallation";
+        internal bool HasSequence => Name is not ("SecurityInstallation" or ProductBlockTable);
         internal string SelectRows => $"SELECT {string.Join(", ", Columns.Select(c => c.Projection))} " +
             $"FROM public.{Quote(Name)} ORDER BY \"ID\"";
         internal string SelectSequence => $"SELECT last_value, is_called FROM public.{Quote(Name + "_ID_seq")}";
@@ -43,13 +49,20 @@ internal static class BackupSchema
         WithId("UsualPages", [Integer("PreviousPageID"), .. PageFields]),
         WithId("CategoryPages", [BigInt("ProductsCount"), Integer("PreviousPageID"),
             Integer("LastProductTemplateID"), .. PageFields]),
-        WithId("ProductPages", [BigInt("Price"), BigInt("OldPrice"), Text("Barcode"), Text("ShortDescription"),
-            Boolean("SpecialProduct"), LocalTime("LastUpdate"), Integer("PreviousPageID"), .. PageFields]),
+        WithId(ProductsTable, [BigInt("Price"), BigInt("OldPrice"), Text("Barcode"), Text("ShortDescription"),
+            Boolean("SpecialProduct"), LocalTime("LastUpdate"), Integer("PreviousPageID"), .. PageFields,
+            Text("Article"), Boolean("InStock")]),
         WithId("VisitedPages", Integer("VisitorId"), Integer("VisitedPageId"), Integer("PageType")),
         WithId("AdminPanelLogs", Integer("UserId"), LocalTime("Time"), Text("Info")),
         WithId("SecurityInstallation", Integer("SchemaVersion"), new("InitializedUtc", Kind.UtcTime),
-            Boolean("LegacyPasswordResetCompleted"), Integer("SystemUserId"), Integer("SystemUserTypeId"))
+            Boolean("LegacyPasswordResetCompleted"), Integer("SystemUserId"), Integer("SystemUserTypeId")),
+        WithId(ProductBlockTable, Text("TemplateSource")),
+        WithId(FeedsTable, Text("Name"), Text("Extension"), Text("TemplateSource"))
     ]);
+
+    internal static Table ForProfile(Table table, bool hasArticle, bool hasStock) =>
+        table.Name != ProductsTable || hasStock ? table :
+            table with { Columns = table.Columns[..^(hasArticle ? 1 : 2)] };
 
     private static Table WithId(string name, params Column[] fields) => new(name, [Integer("ID"), .. fields]);
     private static Column Integer(string name) => new(name, Kind.Integer);

@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Treynessen.Database.Entities;
 using Treynessen.Database.Queries;
@@ -15,14 +14,9 @@ namespace Treynessen.Controllers
         public IActionResult SearchPage(PageControllerModel model)
         {
             ConfigurationHandler config = HttpContext.RequestServices.GetRequiredService<ConfigurationHandler>();
-            Template template = null;
-            try
-            {
-                int id = Convert.ToInt32(config.GetConfigValue("SearchPageSettings:SearchPageTemplateId"));
-                template = db.Templates.AsNoTracking().FirstOrDefault(t => t.ID == id);
-                if (template == null) throw new FormatException();
-            }
-            catch (FormatException) { return PageNotFound(); }
+            if (!int.TryParse(config.GetConfigValue("SearchPageSettings:SearchPageTemplateId"), out int id) ||
+                FindPublicTemplate(id) is not { } template)
+                return PageNotFound();
             if (!string.IsNullOrEmpty(model.Search))
             {
                 int maxSymbols;
@@ -50,7 +44,9 @@ namespace Treynessen.Controllers
                 HttpContext.Items["OrderBy"] = model.Orderby;
                 HttpContext.Items["products"] = query.OrderBy(p => p.ID).Skip((page - 1) * pageSize).Take(pageSize).ToList();
             }
-            return View(template.TemplatePath);
+            else
+                HttpContext.Items["products"] = Array.Empty<ProductPage>();
+            return RenderPublicTemplate(template);
         }
     }
 }

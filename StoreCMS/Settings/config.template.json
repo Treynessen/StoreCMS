@@ -54,6 +54,10 @@
     "AddChunk": "5",
     "EditChunk": "5",
     "DeleteChunk": "5",
+    "Feeds": "5",
+    "AddFeed": "5",
+    "EditFeed": "5",
+    "DeleteFeed": "5",
     "FileManager": "5",
     "UploadFile": "5",
     "CreateFolder": "5",
@@ -78,6 +82,10 @@
     "EditUserData": "5",
     "GetUserLog": "5",
     "Settings": "5",
-    "EditSettings": "5"
+    "EditSettings": "5",
+    "RestartEngine": "5",
+    "ChangeAdminPanelAddress": "5",
+    "DownloadDatabaseBackup": "5",
+    "RestoreDatabaseBackup": "5"
   }
 }

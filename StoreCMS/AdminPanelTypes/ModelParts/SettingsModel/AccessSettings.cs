@@ -48,6 +48,11 @@ namespace Treynessen.AdminPanelTypes
         public AccessLevel? EditChunk { get; set; }
         public AccessLevel? DeleteChunk { get; set; }
 
+        public AccessLevel? Feeds { get; set; }
+        public AccessLevel? AddFeed { get; set; }
+        public AccessLevel? EditFeed { get; set; }
+        public AccessLevel? DeleteFeed { get; set; }
+
         public AccessLevel? UploadFile { get; set; }
         public AccessLevel? CreateFolder { get; set; }
         public AccessLevel? CreateStyle { get; set; }
@@ -72,5 +77,9 @@ namespace Treynessen.AdminPanelTypes
         public AccessLevel? GetUserLog { get; set; }
 
         public AccessLevel? EditSettings { get; set; }
+        public AccessLevel? RestartEngine { get; set; }
+        public AccessLevel? ChangeAdminPanelAddress { get; set; }
+        public AccessLevel? DownloadDatabaseBackup { get; set; }
+        public AccessLevel? RestoreDatabaseBackup { get; set; }
     }
 }

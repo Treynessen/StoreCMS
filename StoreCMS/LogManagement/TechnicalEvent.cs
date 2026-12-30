@@ -10,13 +10,13 @@ namespace Treynessen.LogManagement;
 internal enum TechnicalCode
 {
     Starting = 1001, InstallationPreserved = 1002, InstallationCompleted = 1003,
-    StartupFailed = 1004, Ready = 1005, Stopped = 1006, ConfigurationFallback = 1010,
+    StartupFailed = 1004, Ready = 1005, Stopped = 1006, ConfigurationFallback = 1010, FeedPathConflict = 1011,
     RequestFailed = 1301, SlowRequest = 1302, UnexpectedStatus = 1303,
     FileChannelFailure = 1501, QueueOverflow = 1502, FileChannelReopened = 1503,
     StorageCheckpoint = 1504, NormalizationFailed = 1505,
     AdminOperationFailed = 2201, CommittedAuditFailure = 2202, AdminConflict = 2203,
     AuditArchiveInvalid = 2204, SlowDatabaseCommand = 2401, VisitorStatisticsFailed = 2501,
-    TemplateRenderFailed = 4101, ChunkRenderFailed = 4102, ProductBlockRenderFailed = 4103,
+    TemplateRenderFailed = 4101, ChunkRenderFailed = 4102, ProductBlockRenderFailed = 4103, FeedGenerationFailed = 4104, FeedCacheCleanupFailed = 4105,
     ImageRejected = 4301, ImageFailed = 4302, ImageRevisionInvalid = 4303,
     FileOperationFailed = 4401, CleanupPhaseFailed = 5101, CleanupPhaseCompleted = 5102,
     CleanupStopFailed = 5103, CleanupPhaseCancelled = 5104,
@@ -48,7 +48,8 @@ internal enum StartupReason
     ValidationUnavailable, BootstrapOutcomeUnconfirmed, InstallationUnavailable, CommitNotAcknowledged, ConcurrentOperation,
     PermissionDenied, BeforeCommitFailure, InstallationRequiresReview, SchemaNotAccepted, InspectionUnavailable,
     ExplicitPermissionRequired, AdvisoryPermissionMissing, AdvisoryLockBusy, PostInsertInvariantFailed, TargetMismatch,
-    WriteTransactionRequired, AdminPanelPathInvalid, AdminPanelPathConflict
+    WriteTransactionRequired, AdminPanelPathInvalid, AdminPanelPathConflict,
+    PublicTemplateSnapshotUnavailable, PublicTemplateConditionsCommitUnconfirmed, FeedsUpgradeOutcomeUnconfirmed, FeedStorageUnavailable
 }
 
 internal sealed record TechnicalEvent(TechnicalCode Code, Operation Operation,

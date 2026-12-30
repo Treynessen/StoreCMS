@@ -45,6 +45,15 @@ document.addEventListener('submit', function (event) {
 
 function showAdminPanelHttpError(request, formElement) {
     let status = request ? request.status : 0;
+    if (status === 409 || status === 422 || status === 503) {
+        try {
+            const result = JSON.parse(request.responseText);
+            if (result?.error === 'public_template_edit' && typeof result.message === 'string') {
+                alert(result.message);
+                return;
+            }
+        } catch { }
+    }
     if (status === 409 || status === 422) {
         const pathMessages = {
             admin_path_invalid: 'Укажите адрес длиной до 256 символов с учётом начального слеша. Используйте латинские буквы, цифры, дефисы и подчёркивания. Сегменты разделяйте одним слешем.',

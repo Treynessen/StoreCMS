@@ -53,5 +53,13 @@
         string UserDataEdited { get; }
 
         string SettingsEdited { get; }
+        string FeedAdded { get; }
+        string FeedEdited { get; }
+        string FeedDeleted { get; }
+        string AdminPanelAddressEdited { get; }
+        string EngineRestartRequested { get; }
+        string AccessLevelsEdited { get; }
+        string DatabaseBackupCreated { get; }
+        string DatabaseRestored { get; }
     }
 }

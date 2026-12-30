@@ -1,0 +1,271 @@
+{
+  "relations": [
+    {
+      "table": "Feeds",
+      "kind": "r",
+      "persistence": "p",
+      "partition": false,
+      "rls": false,
+      "forceRls": false,
+      "method": "heap",
+      "inherits": false,
+      "ownerIsCurrent": true
+    }
+  ],
+  "columns": [
+    {
+      "table": "Feeds",
+      "column": "ID",
+      "ordinal": 1,
+      "type": "integer",
+      "typeSchema": "pg_catalog",
+      "notNull": true,
+      "identity": "d",
+      "generated": "",
+      "dropped": false,
+      "default": null,
+      "collation": null
+    },
+    {
+      "table": "Feeds",
+      "column": "Name",
+      "ordinal": 2,
+      "type": "text",
+      "typeSchema": "pg_catalog",
+      "notNull": true,
+      "identity": "",
+      "generated": "",
+      "dropped": false,
+      "default": null,
+      "collation": "pg_catalog.C"
+    },
+    {
+      "table": "Feeds",
+      "column": "Extension",
+      "ordinal": 3,
+      "type": "text",
+      "typeSchema": "pg_catalog",
+      "notNull": true,
+      "identity": "",
+      "generated": "",
+      "dropped": false,
+      "default": null,
+      "collation": "pg_catalog.C"
+    },
+    {
+      "table": "Feeds",
+      "column": "TemplateSource",
+      "ordinal": 4,
+      "type": "text",
+      "typeSchema": "pg_catalog",
+      "notNull": true,
+      "identity": "",
+      "generated": "",
+      "dropped": false,
+      "default": null,
+      "collation": "pg_catalog.default"
+    }
+  ],
+  "constraints": [
+    {
+      "table": "Feeds",
+      "kind": "p",
+      "columns": [
+        "ID"
+      ],
+      "principalSchema": null,
+      "principal": null,
+      "principalColumns": [],
+      "delete": " ",
+      "update": " ",
+      "match": " ",
+      "deferrable": false,
+      "deferred": false,
+      "validated": true,
+      "enforced": true,
+      "period": false,
+      "parent": false,
+      "local": true,
+      "ancestors": 0,
+      "noInherit": true,
+      "expression": null
+    }
+  ],
+  "nullConstraints": [
+    {
+      "table": "Feeds",
+      "column": "ID",
+      "enforced": true,
+      "validated": true,
+      "deferrable": false,
+      "deferred": false,
+      "parent": false,
+      "local": true,
+      "ancestors": 0
+    },
+    {
+      "table": "Feeds",
+      "column": "Name",
+      "enforced": true,
+      "validated": true,
+      "deferrable": false,
+      "deferred": false,
+      "parent": false,
+      "local": true,
+      "ancestors": 0
+    },
+    {
+      "table": "Feeds",
+      "column": "Extension",
+      "enforced": true,
+      "validated": true,
+      "deferrable": false,
+      "deferred": false,
+      "parent": false,
+      "local": true,
+      "ancestors": 0
+    },
+    {
+      "table": "Feeds",
+      "column": "TemplateSource",
+      "enforced": true,
+      "validated": true,
+      "deferrable": false,
+      "deferred": false,
+      "parent": false,
+      "local": true,
+      "ancestors": 0
+    }
+  ],
+  "indexes": [
+    {
+      "table": "Feeds",
+      "method": "btree",
+      "kind": "i",
+      "persistence": "p",
+      "primary": true,
+      "unique": true,
+      "valid": true,
+      "ready": true,
+      "live": true,
+      "immediate": true,
+      "nullsNotDistinct": false,
+      "exclusion": false,
+      "keyCount": 1,
+      "totalCount": 1,
+      "columns": [
+        "ID"
+      ],
+      "collations": [
+        null
+      ],
+      "opclasses": [
+        "pg_catalog.int4_ops"
+      ],
+      "options": [
+        0
+      ],
+      "expression": null,
+      "predicate": null
+    },
+    {
+      "table": "Feeds",
+      "method": "btree",
+      "kind": "i",
+      "persistence": "p",
+      "primary": false,
+      "unique": true,
+      "valid": true,
+      "ready": true,
+      "live": true,
+      "immediate": true,
+      "nullsNotDistinct": false,
+      "exclusion": false,
+      "keyCount": 2,
+      "totalCount": 2,
+      "columns": [
+        "Name",
+        "Extension"
+      ],
+      "collations": [
+        "pg_catalog.C",
+        "pg_catalog.C"
+      ],
+      "opclasses": [
+        "pg_catalog.text_ops",
+        "pg_catalog.text_ops"
+      ],
+      "options": [
+        0,
+        0
+      ],
+      "expression": null,
+      "predicate": null
+    }
+  ],
+  "types": [
+    {
+      "name": "Feeds",
+      "kind": "c",
+      "category": "C",
+      "relation": "Feeds",
+      "element": null,
+      "elementSchema": null,
+      "defined": true,
+      "notNull": false,
+      "default": null
+    },
+    {
+      "name": "_Feeds",
+      "kind": "b",
+      "category": "A",
+      "relation": null,
+      "element": "Feeds",
+      "elementSchema": "public",
+      "defined": true,
+      "notNull": false,
+      "default": null
+    }
+  ],
+  "sequences": [
+    {
+      "name": "Feeds_ID_seq",
+      "kind": "S",
+      "persistence": "p",
+      "type": "integer",
+      "start": 1,
+      "min": 1,
+      "max": 2147483647,
+      "increment": 1,
+      "cache": 1,
+      "cycle": false,
+      "table": "Feeds",
+      "tableSchema": "public",
+      "column": "ID",
+      "dependency": "i",
+      "usage": true,
+      "select": true,
+      "update": true,
+      "ownerIsCurrent": true
+    }
+  ],
+  "tablePrivileges": [
+    {
+      "table": "Feeds",
+      "select": true,
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "truncate": true,
+      "references": true,
+      "trigger": true,
+      "maintain": true
+    }
+  ],
+  "migrationHistory": [
+    {
+      "version": "10.0.13",
+      "id": "20261229120000_Feeds"
+    }
+  ]
+}

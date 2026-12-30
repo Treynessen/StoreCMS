@@ -47,6 +47,8 @@ namespace Treynessen.Database
                     successfullyCompleted = false;
                     return;
                 }
+                if (model.Article == null)
+                    editedProduct.Article = editableProduct.Article;
                 var plan = new List<(string Source, string Temporary, string Target)>();
                 var moved = new List<(string Source, string Target)>();
                 if (!editableProduct.Alias.Equals(editedProduct.Alias, StringComparison.Ordinal) && Directory.Exists(folder))
@@ -70,7 +72,7 @@ namespace Treynessen.Database
                     try
                     {
                         editedProduct.PreviousPage.LastProductTemplate = editedProduct.Template;
-                        db.ProductPages.Update(editedProduct);
+                        TrackProductEdit(db, editedProduct, model.InStock, editableProduct.InStock);
                         db.SaveChanges();
                         if (plan.Count > 0) ProductImageOperations.Invalidate(folder);
                         foreach (var item in plan)
@@ -125,6 +127,14 @@ namespace Treynessen.Database
                     info: $"{editableProduct.PageName} (ID-{editableProduct.ID.ToString()}): {(context.Items["LogLocalization"] as IAdminPanelLogLocalization)?.ProductEdited}"
                 );
             }
+        }
+
+        internal static void TrackProductEdit(CMSDatabase db, ProductPage editedProduct, bool? inStock, bool previousInStock)
+        {
+            editedProduct.InStock = inStock ?? previousInStock;
+            var entry = db.ProductPages.Update(editedProduct);
+            // [Комментарий ИИ-агента]: При отсутствии поля исключаем столбец из UPDATE, чтобы не затереть сохранённое значение.
+            entry.Property(row => row.InStock).IsModified = inStock.HasValue;
         }
     }
 }

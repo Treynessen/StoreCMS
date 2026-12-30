@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Treynessen.Database.Context;
 using Treynessen.LogManagement;
 using System.Diagnostics;
+using Treynessen.Hosting;
 
 namespace Treynessen
 {
@@ -14,6 +15,8 @@ namespace Treynessen
     {
         private void DailyTask(object state)
         {
+            using var admission = maintenance?.TryEnter();
+            if (maintenance != null && admission == null) return;
             TaskCompletionSource work;
             lock (lifecycleLock)
             {

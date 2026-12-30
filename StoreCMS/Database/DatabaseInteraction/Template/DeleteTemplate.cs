@@ -1,9 +1,5 @@
-﻿using System.IO;
-using System.Linq;
+﻿using System.Linq;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-using Treynessen.Extensions;
 using Treynessen.Localization;
 using Treynessen.LogManagement;
 using Treynessen.Database.Context;
@@ -26,21 +22,19 @@ namespace Treynessen.Database
                 successfullyDeleted = false;
                 return;
             }
-            IWebHostEnvironment env = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            string pathToTemplateFile = $"{env.GetTemplatesFolderFullPath()}{template.Name}.cshtml";
-            if (File.Exists(pathToTemplateFile))
-                File.Delete(pathToTemplateFile);
 
             // Удаляем ссылку на шаблон у страниц, которые использовали его
             var usualPages = db.UsualPages.Where(up => up.TemplateId == template.ID).ToList();
             var categoryPages = db.CategoryPages.Where(cp => cp.TemplateId == template.ID).ToList();
             var productPages = db.ProductPages.Where(pp => pp.TemplateId == template.ID).ToList();
             foreach (var up in usualPages)
-                up.Template = null;
+                up.TemplateId = null;
             foreach (var cp in categoryPages)
-                cp.Template = null;
+                cp.TemplateId = null;
             foreach (var pp in productPages)
-                pp.Template = null;
+                pp.TemplateId = null;
+            foreach (var category in db.CategoryPages.Where(cp => cp.LastProductTemplateID == template.ID).ToList())
+                category.LastProductTemplateID = null;
 
             db.Templates.Remove(template);
             db.SaveChanges();

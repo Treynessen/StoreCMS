@@ -11,7 +11,7 @@ namespace Treynessen.Controllers
         public IActionResult SynonymsForStrings()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.SynonymsForStrings;
-            return View("SynonymsForStrings", db.SynonymsForStrings.AsNoTracking().ToArray());
+            return View("SynonymsForStrings", db.SynonymsForStrings.AsNoTracking().OrderBy(item => item.ID).ToArray());
         }
     }
 }

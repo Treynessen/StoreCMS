@@ -7,6 +7,7 @@ using Treynessen.LogManagement;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Context;
 using Treynessen.Database.Entities;
+using Treynessen.TemplatesManagement.PublicTemplates;
 using Treynessen.TemplatesManagement;
 
 namespace Treynessen.Database
@@ -27,18 +28,7 @@ namespace Treynessen.Database
             template.TemplatePath = env.GetTemplatesFolderShortPath();
             TemplatesManagementFunctions.SetUniqueITemplateName(db, template);
             template.TemplatePath += $"{template.Name}.cshtml";
-            string cshtmlContent = TemplatesManagementFunctions.SourceToCSHTML(
-                db: db,
-                source: template.TemplateSource,
-                modelType: "Page",
-                env: env,
-                skipChunkName: null
-            );
-            TemplatesManagementFunctions.WriteCshtmlContentToFile(
-                pathToTemplatesFolder: env.GetTemplatesFolderFullPath(),
-                templateName: template.Name,
-                chstmlContent: cshtmlContent
-            );
+            PublicTemplateEdit.Validate(context, template);
             db.Templates.Add(template);
             db.SaveChanges();
             model.ID = template.ID;

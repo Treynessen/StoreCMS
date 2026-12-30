@@ -26,8 +26,8 @@ namespace Treynessen.Controllers
             // Для блокировки выбора страницы-родителя в представлении, если текущая страница - главная
             HttpContext.Items["isMainPage"] = page.RequestPath.Equals("/", StringComparison.Ordinal);
             PageModel model = PagesManagementFunctions.PageToPageModel(page);
-            HttpContext.Items["UsualPages"] = db.UsualPages.AsNoTracking().Where(up => !idList.Contains(up.ID)).ToArray();
-            HttpContext.Items["Templates"] = db.Templates.AsNoTracking().ToArray();
+            HttpContext.Items["UsualPages"] = db.UsualPages.AsNoTracking().Where(up => !idList.Contains(up.ID)).OrderBy(up => up.ID).ToArray();
+            HttpContext.Items["Templates"] = db.Templates.AsNoTracking().OrderBy(item => item.ID).ToArray();
             return View("Pages/EditPage", model);
         }
     }

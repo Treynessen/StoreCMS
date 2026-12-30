@@ -7,6 +7,9 @@ namespace Treynessen.Security.Installation.Bootstrap;
 internal sealed class BootstrapPlan
 {
     internal const string Login = "admin";
+    internal const string DefaultInitialPassword = "admin";
+    internal static bool IsValidInitialPasswordOverride(string password) =>
+        password == null || Database.DatabaseInteraction.CorrectPassword(password);
     internal const string RoleName = "Admin";
     internal const int RoleLevel = 5;
     internal const long IdleTime = 10;

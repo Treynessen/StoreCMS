@@ -12,7 +12,7 @@ namespace Treynessen.Controllers
         public IActionResult Users()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.Users;
-            User[] users = db.Users.ToArray();
+            User[] users = db.Users.OrderBy(user => user.ID).ToArray();
             foreach(var user in users)
             {
                 db.Entry(user).Reference(u => u.UserType).Load();

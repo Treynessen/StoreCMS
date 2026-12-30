@@ -1,4 +1,4 @@
-﻿@inject IAdminPanelPageLocalization localization
+@inject IAdminPanelPageLocalization localization
 @{
     User user = Context.Items["User"] as User;
     AdminPanelPages pageID = (AdminPanelPages)Context.Items["pageID"];
@@ -28,6 +28,10 @@
     if (SecurityFunctions.HasAccessTo(AdminPanelPages.Chunks, user, Context))
     {
         pages.Add(AdminPanelPages.Chunks, localization.Chunks);
+    }
+    if (SecurityFunctions.HasAccessTo(AdminPanelPages.Feeds, user, Context))
+    {
+        pages.Add(AdminPanelPages.Feeds, "Фиды");
     }
     if (SecurityFunctions.HasAccessTo(AdminPanelPages.FileManager, user, Context))
     {
@@ -102,8 +106,8 @@
                     <input type="hidden" name="pageID" value="@((int)AdminPanelPages.Exit)">
                     <input type="submit" id="exit-button" value="@Html.Raw(localization.Exit)">
                 </form>
-                <script src="/scripts/admin_panel/send_data.js?v=15c3-multi"></script>
-                <script src="/scripts/admin_panel/delete_confirmation.js"></script>
+                <script src="/scripts/admin_panel/send_data.js?v=public-templates-3"></script>
+                <script src="/scripts/admin_panel/delete_confirmation.js?v=@(pageID == AdminPanelPages.Feeds ? "e20-feeds" : "15e7")"></script>
                 <script>
                     function responseFromExitRequest(request) {
                         if (request.status == 200) {

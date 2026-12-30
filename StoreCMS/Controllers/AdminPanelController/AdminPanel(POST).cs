@@ -1,11 +1,15 @@
 using System.Threading.Tasks;
+using System;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Treynessen.Security;
 using Treynessen.Database;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Entities;
 using Treynessen.FileManagerManagement;
+using Treynessen.SettingsManagement;
+using Treynessen.TemplatesManagement.PublicTemplates;
 
 namespace Treynessen.Controllers
 {
@@ -41,13 +45,28 @@ namespace Treynessen.Controllers
             if (model.PageId == AdminPanelPages.DownloadDatabaseBackup)
                 return await DownloadDatabaseBackupAsync(user, backupRequestId);
 
+            if (model.PageId is AdminPanelPages.AddFeed or AdminPanelPages.EditFeed
+                or AdminPanelPages.AddTemplate or AdminPanelPages.EditTemplate
+                or AdminPanelPages.AddChunk or AdminPanelPages.EditChunk
+                || model.PageId == AdminPanelPages.EditSettings && (model.SettingsModel?.ProductBlockTemplate != null
+                    || Request.HasFormContentType && Request.Form.ContainsKey("SettingsModel.ProductBlockTemplate")))
+                return await ChangePublicTemplatesAsync(() => DispatchAdminPost(model));
+
             return CanOccupyAdminPath(model.PageId)
                 ? WithAdminPathReservation(() => DispatchAdminPost(model))
                 : DispatchAdminPost(model);
         }
 
+        private Task<IActionResult> ChangePublicTemplatesAsync(Func<IActionResult> change) =>
+            HttpContext.RequestServices.GetRequiredService<PublicTemplateCatalog>().EditAsync(db, HttpContext,
+                HttpContext.RequestServices.GetRequiredService<ConfigurationHandler>().DbConfiguration["ConnectionString"], change);
+
         private IActionResult DispatchAdminPost(Model model)
         {
+            if (model.PageId is AdminPanelPages.AddProduct or AdminPanelPages.EditProduct &&
+                ModelState.GetFieldValidationState("PageModel.InStock") == ModelValidationState.Invalid)
+                return StatusCode(422);
+
             switch (model.PageId)
             {
                 case AdminPanelPages.AddPage:
@@ -108,6 +127,11 @@ namespace Treynessen.Controllers
                     DatabaseInteraction.EditRedirection(db, model.itemID, model.RedirectionModel, HttpContext, out bool redirectionEdited);
                     if (redirectionEdited) return StatusCode(200);
                     else return StatusCode(422);
+
+                case AdminPanelPages.AddFeed:
+                    return SaveFeed(null, model.FeedModel);
+                case AdminPanelPages.EditFeed:
+                    return model.itemID.HasValue ? SaveFeed(model.itemID, model.FeedModel) : NotFound();
 
                 case AdminPanelPages.AddTemplate:
                     DatabaseInteraction.AddTemplate(db, model.TemplateModel, HttpContext, out bool templateAdded);

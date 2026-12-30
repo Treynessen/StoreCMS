@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Treynessen.Hosting;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,6 +11,7 @@ namespace Treynessen
     {
         private readonly IServiceScopeFactory serviceScopeFactory;
         private readonly TimeProvider timeProvider;
+        private readonly DatabaseMaintenance maintenance;
         private readonly object lifecycleLock = new object();
         private ITimer timer;
         private bool started;
@@ -24,9 +26,10 @@ namespace Treynessen
         public TimedHostedService(IServiceScopeFactory serviceScopeFactory)
             : this(serviceScopeFactory, TimeProvider.System) { }
 
-        internal TimedHostedService(IServiceScopeFactory serviceScopeFactory, TimeProvider timeProvider)
+        internal TimedHostedService(IServiceScopeFactory serviceScopeFactory, TimeProvider timeProvider, DatabaseMaintenance maintenance = null)
         {
             this.serviceScopeFactory = serviceScopeFactory ?? throw new ArgumentNullException(nameof(serviceScopeFactory));
+            this.maintenance = maintenance;
             this.timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         }
     }

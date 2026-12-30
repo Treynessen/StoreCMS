@@ -20,8 +20,8 @@ namespace Treynessen.Controllers
             Visitor visitor = db.Visitors.AsNoTracking().FirstOrDefault(v => v.ID == visitorID.Value);
             if (visitor == null)
                 return Content(string.Empty);
-            List<VisitedPage> visitedPages = db.VisitedPages.AsNoTracking().Where(vp => vp.VisitorId == visitorID.Value).ToList();
-            visitedPages.Reverse();
+            List<VisitedPage> visitedPages = db.VisitedPages.AsNoTracking().Where(vp => vp.VisitorId == visitorID.Value)
+                .OrderByDescending(vp => vp.ID).ToList();
             IVisitorsLocalization localization = HttpContext.RequestServices.GetRequiredService<IVisitorsLocalization>();
             StringBuilder contentBuilder = new StringBuilder();
             if (visitedPages.Count > 0)

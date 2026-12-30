@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text;
 using System.Collections.Generic;
 
@@ -15,6 +15,8 @@ namespace Treynessen.Translit
             "U", "F", "H", "C", "Ch", "Sh", "Sch", "", "Y", "",
             "Eh", "Yu", "Ya"
         };
+
+        internal string Alphabet => availableSymbols;
 
         public string Translit(char ruSymbol)
         {

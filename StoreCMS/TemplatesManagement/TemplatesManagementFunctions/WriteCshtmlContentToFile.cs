@@ -39,6 +39,13 @@ namespace Treynessen.TemplatesManagement
         }
 
         internal static void WriteCompleteTextFile(string path, string content, Action<string> beforePublish = null)
+            => WriteCompleteFile(path, stream =>
+            {
+                using var writer = new StreamWriter(stream, leaveOpen: true);
+                writer.Write(content);
+            }, beforePublish);
+
+        internal static void WriteCompleteFile(string path, Action<Stream> write, Action<string> beforePublish = null)
         {
             string target = Path.GetFullPath(path);
             TemplateFileLock fileLock;
@@ -65,8 +72,7 @@ namespace Treynessen.TemplatesManagement
                         using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                         {
                             ownsTemporary = true;
-                            using (var writer = new StreamWriter(stream))
-                                writer.Write(content);
+                            write(stream);
                         }
                         beforePublish?.Invoke(temporary);
                         // [Комментарий ИИ-агента]: Готовый файл публикуется без окна отсутствия прежней версии.

@@ -1,15 +1,14 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Backup;
 using Treynessen.Database.Entities;
 using Treynessen.Localization;
+using Treynessen.LogManagement;
 using Treynessen.Security;
 
 namespace Treynessen.Controllers;
@@ -21,10 +20,7 @@ public partial class AdminPanelController
         if (!SecurityFunctions.HasAccessTo(AdminPanelPages.DownloadDatabaseBackup, user, HttpContext))
             return false;
 
-        // [Комментарий ИИ-агента]: Для выдачи файла отсутствие или неоднозначность системной записи означает отказ.
-        var markers = db.SecurityInstallation.AsNoTracking().Take(2).ToArray();
-        return markers.Length == 1 && markers[0].ID == 0 && markers[0].SchemaVersion == 3 &&
-            markers[0].LegacyPasswordResetCompleted && markers[0].SystemUserId == user.ID;
+        return DatabaseBackupAccess.IsSystemUser(db, user);
     }
 
     private async Task<IActionResult> DownloadDatabaseBackupAsync(User user, string requestId)
@@ -38,6 +34,7 @@ public partial class AdminPanelController
         {
             var backup = await exporter.ExportAsync(HttpContext.RequestAborted, requiredSystemUserId: user.ID);
             Response.RegisterForDispose(backup);
+            LogManagementFunctions.TryAddCommittedAdminPanelLog(db, HttpContext, localization.DatabaseBackupCreated, user);
             var timestamp = backup.CreatedUtc.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             SetBackupStatus(requestId, "ready");
             return File(backup.Content, "application/json", $"storecms-db-backup-{timestamp}-UTC.json");

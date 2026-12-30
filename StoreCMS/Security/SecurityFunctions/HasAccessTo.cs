@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.AspNetCore.Http;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Entities;
@@ -19,7 +19,7 @@ namespace Treynessen.Security
             if (!Enum.IsDefined(typeof(AdminPanelPages), page.Value))
                 return false;
             AccessLevelConfiguration config = context.Items["AccessLevelConfiguration"] as AccessLevelConfiguration;
-            return user.UserType.AccessLevel >= config.GetAccessLevelInfoTo(page.ToString());
+            return user.UserType.AccessLevel >= config.GetAccessLevelInfoTo(page.Value.ToString());
         }
     }
 }

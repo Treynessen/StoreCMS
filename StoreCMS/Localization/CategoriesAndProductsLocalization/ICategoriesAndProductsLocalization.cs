@@ -31,8 +31,10 @@
         string Price { get; }
         string OldPrice { get; }
         string Barcode { get; }
+        string Article { get; }
         string ShortDescription { get; }
         string SpecialProduct { get; }
+        string InStock { get; }
         string AddParagraphTag { get; }
         string PageDescription { get; }
         string PageKeywords { get; }
@@ -42,6 +44,7 @@
         string WithoutPreviousPage { get; }
         string Alias { get; }
         string Published { get; }
+        string ProductPublished { get; }
         string IsIndex { get; }
         string IsFollow { get; }
         string Content { get; }

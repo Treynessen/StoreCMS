@@ -1,0 +1,14 @@
+proxy_pass https://127.0.0.1:5001;
+proxy_http_version 1.1;
+proxy_ssl_server_name on;
+proxy_ssl_name localhost;
+proxy_ssl_verify on;
+proxy_ssl_trusted_certificate /etc/storecms/loopback.crt;
+proxy_set_header Host $http_host;
+proxy_set_header Forwarded "";
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-Host "";
+proxy_set_header X-Forwarded-Port "";
+proxy_set_header X-Forwarded-Prefix "";
+proxy_set_header X-Real-IP "";

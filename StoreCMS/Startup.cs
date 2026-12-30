@@ -21,6 +21,8 @@ using Treynessen.ImagesManagement;
 using Treynessen.RequestManagement;
 using Treynessen.SettingsManagement;
 using Treynessen.Hosting;
+using Treynessen.TemplatesManagement.PublicTemplates;
+using Treynessen.Feeds;
 
 public class Startup
 {
@@ -31,6 +33,17 @@ public class Startup
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+        services.AddSingleton<DatabaseMaintenance>();
+        services.AddSingleton<PublicTemplateCatalog>();
+        services.AddSingleton<FeedStorage>();
+        services.AddSingleton<BackupUploadSlot>();
+        services.AddSingleton(provider => new DatabaseRestoreService(
+            provider.GetRequiredService<DatabaseMaintenance>(), provider.GetRequiredService<EngineRestart>(),
+            provider.GetRequiredService<IWebHostEnvironment>().ContentRootPath, () =>
+            {
+                using var scope = provider.CreateScope();
+                return scope.ServiceProvider.GetRequiredService<ConfigurationHandler>().DbConfiguration["ConnectionString"];
+            }, provider.GetRequiredService<IHostApplicationLifetime>()));
 
         services.AddScoped(provider =>
         {
@@ -56,6 +69,9 @@ public class Startup
             options.UseNpgsql(configHandler.DbConfiguration["ConnectionString"]);
             if (slowSql) options.AddInterceptors(provider.GetRequiredService<SlowCommandLog>());
         });
+
+        services.AddSingleton(provider => new DatabaseBackupValidator(
+            provider.GetRequiredService<IWebHostEnvironment>().ContentRootPath));
 
         services.AddScoped(provider => new DatabaseBackupExporter(
             provider.GetRequiredService<ConfigurationHandler>().DbConfiguration["ConnectionString"],
@@ -88,7 +104,8 @@ public class Startup
 
         services.AddTransient<IAdminPanelLogLocalization>(provider => new RuAdminPanelLogLocalization());
 
-        services.AddSingleton<TimedHostedService>();
+        services.AddSingleton(provider => new TimedHostedService(provider.GetRequiredService<IServiceScopeFactory>(),
+            System.TimeProvider.System, provider.GetRequiredService<DatabaseMaintenance>()));
         services.AddHostedService(provider => provider.GetRequiredService<TimedHostedService>());
 
         AdminAntiforgery.Configure(services);
@@ -96,9 +113,7 @@ public class Startup
         {
             options.EnableEndpointRouting = false;
             options.Filters.Add(new Treynessen.TemplatesManagement.RazorResultDiagnostics());
-        }).AddRazorRuntimeCompilation();
-        services.PostConfigure<Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation.MvcRazorRuntimeCompilationOptions>(options =>
-            Treynessen.TemplatesManagement.GeneratedRazorFileProvider.WrapPhysicalProviders(options.FileProviders));
+        });
 
         services.Configure<ForwardedHeadersOptions>(options =>
         {
@@ -122,6 +137,16 @@ public class Startup
         }
         app.UseForwardedHeaders();
         app.UseMiddleware<TechnicalHttp>();
+        app.UseMiddleware<DatabaseMaintenanceMiddleware>();
+        app.MapWhen(FeedHttp.IsRequest, feeds =>
+        {
+            feeds.UseMiddleware<FeedHttp>();
+            feeds.UseMvc(routes => routes.MapRoute(
+                name: "feed_not_found",
+                template: "{*requestString}",
+                defaults: new { controller = "Page", action = "PageNotFound" }));
+        });
+        app.UseMiddleware<DatabaseBackupHttp>();
         app.Map("/" + ProductDeletionFiles.StagingDirectoryName,
             staging => staging.Run(context =>
             {

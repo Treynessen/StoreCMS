@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Treynessen.Security;
@@ -13,7 +14,7 @@ namespace Treynessen.Controllers
     public partial class AdminPanelController : Controller
     {
         [HttpDelete]
-        public IActionResult AdminPanel(AdminPanelPages pageID, int? itemID, int? imageID, string path, string imageName = null, string imageToken = null)
+        public async Task<IActionResult> AdminPanel(AdminPanelPages pageID, int? itemID, int? imageID, string path, string imageName = null, string imageToken = null)
         {
             AccessLevelConfiguration accessLevelConfiguration = HttpContext.RequestServices.GetService<AccessLevelConfiguration>();
             HttpContext.Items["AccessLevelConfiguration"] = accessLevelConfiguration;
@@ -58,15 +59,22 @@ namespace Treynessen.Controllers
                     if (redirectionDeleted) return StatusCode(200);
                     else return StatusCode(404);
 
+                case AdminPanelPages.DeleteFeed:
+                    return await ChangePublicTemplatesAsync(() => DeleteFeed(itemID));
+
                 case AdminPanelPages.DeleteTemplate:
-                    DatabaseInteraction.DeleteTemplate(db, itemID, HttpContext, out bool templateDeleted);
-                    if (templateDeleted) return StatusCode(200);
-                    else return StatusCode(404);
+                    return await ChangePublicTemplatesAsync(() =>
+                    {
+                        DatabaseInteraction.DeleteTemplate(db, itemID, HttpContext, out bool templateDeleted);
+                        return StatusCode(templateDeleted ? 200 : 404);
+                    });
 
                 case AdminPanelPages.DeleteChunk:
-                    DatabaseInteraction.DeleteChunk(db, itemID, HttpContext, out bool chunkDeleted);
-                    if (chunkDeleted) return StatusCode(200);
-                    else return StatusCode(404);
+                    return await ChangePublicTemplatesAsync(() =>
+                    {
+                        DatabaseInteraction.DeleteChunk(db, itemID, HttpContext, out bool chunkDeleted);
+                        return StatusCode(chunkDeleted ? 200 : 404);
+                    });
 
                 case AdminPanelPages.DeleteFileOrFolder:
                     FileManagerManagementFunctions.DeleteFileOrFolder(db, path, HttpContext, out string redirectPath);

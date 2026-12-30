@@ -16,6 +16,9 @@ using Treynessen.Security.Installation.Bootstrap;
 using Treynessen.SettingsManagement;
 using Treynessen.LogManagement;
 using Treynessen.Database.Context;
+using Treynessen.Extensions;
+using Treynessen.Feeds;
+using Treynessen.TemplatesManagement.PublicTemplates;
 
 namespace Treynessen.Hosting;
 
@@ -46,15 +49,8 @@ public static class CmsStartup
         {
             services.AddSingleton(provider =>
                 new EngineRestart(supervised, provider.GetRequiredService<IHostApplicationLifetime>()));
-            // [Комментарий ИИ-агента]: Imports готовы до настройки Razor и запуска установки, HTTP и фоновых служб.
-            try { RazorViewImports.Initialize(context.HostingEnvironment.ContentRootPath); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-            {
-                TechnicalLog.Mark(error, Operation.RazorImports, FailureStage.Publish);
-                throw new CmsStartupException("RazorViewImportsInitializationFailed/" + error.GetType().Name, error);
-            }
             services.AddDataProtection()
-                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(context.HostingEnvironment.ContentRootPath,
+                .PersistKeysToFileSystem(new System.IO.DirectoryInfo(Path.Combine(context.HostingEnvironment.ContentRootPath,
                     "App_Data", "DataProtection")));
         })
         .ConfigureWebHostDefaults(web => web.UseWebRoot("Storage")
@@ -94,19 +90,47 @@ public static class CmsStartup
                     Operation.ReadConfiguration, FailureStage.ConfigureCulture), error);
             }
         }
-        await InitializeDatabaseAsync(connectionString, logger, token);
+        await InitializeDatabaseAsync(connectionString, logger, environment, token);
+        try { await services.GetRequiredService<PublicTemplateCatalog>().LoadAsync(connectionString, token); }
+        catch (PublicTemplateSourceException error)
+        {
+            Console.Error.WriteLine($"StoreCMS: ошибка исходника DSL — {error.Location}.");
+            throw new CmsStartupException("PublicTemplateSnapshotUnavailable", error);
+        }
+        catch (Exception error) when (error is PublicTemplateException or NpgsqlException or InvalidOperationException)
+        {
+            throw new CmsStartupException("PublicTemplateSnapshotUnavailable", error);
+        }
         token.ThrowIfCancellationRequested();
-        if (AdminPanelAddress.IsUsedByPublicContent(scope.ServiceProvider.GetRequiredService<CMSDatabase>(), address.RelativePath))
+        try
+        {
+            services.GetRequiredService<FeedStorage>().Initialize(services.GetRequiredService<PublicTemplateCatalog>().Current);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new CmsStartupException("FeedStorageUnavailable", error);
+        }
+        var database = scope.ServiceProvider.GetRequiredService<CMSDatabase>();
+        if (AdminPanelAddress.IsUsedByPublicContent(database, address.RelativePath))
             throw new CmsStartupException("AdminPanelPathConflict");
+        if (AdminPanelAddress.HasExistingFeedConflict(database, environment))
+            logger.Record(LogLevel.Warning, new TechnicalEvent(TechnicalCode.FeedPathConflict, Operation.StartHost, FailureStage.Validate));
         configuration.ResetAdminPathRecommendation(address.RelativePath);
     }
 
-    private static async Task InitializeDatabaseAsync(string connectionString, ILogger logger, CancellationToken token)
+    private static async Task InitializeDatabaseAsync(string connectionString, ILogger logger, IWebHostEnvironment environment, CancellationToken token)
     {
         // [Комментарий ИИ-агента]: Согласованная автоматическая установка использует прежние receipt/marker и не восстанавливает завершённую установку.
         var result = await AutomaticPostgreSqlInstallation.RunAsync(connectionString,
             InitialInstallationPermission.AllowInitialInstallation, token,
-            initialPassword: Environment.GetEnvironmentVariable("STORECMS_INITIAL_ADMIN_PASSWORD"));
+            initialPassword: Environment.GetEnvironmentVariable("STORECMS_INITIAL_ADMIN_PASSWORD"),
+            readLegacyProductBlock: () =>
+            {
+                string path = environment.GetProductBlockTemplateFullPath();
+                try { return File.ReadAllText(path); }
+                catch (FileNotFoundException) { return null; }
+                catch (DirectoryNotFoundException) { return null; }
+            });
         token.ThrowIfCancellationRequested();
         if (!result.CanStart)
         {

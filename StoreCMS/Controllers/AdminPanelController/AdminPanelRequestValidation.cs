@@ -18,6 +18,8 @@ namespace Treynessen.Controllers
                 case AdminPanelPages.EditProduct:
                 case AdminPanelPages.AddRedirection:
                 case AdminPanelPages.EditRedirection:
+                case AdminPanelPages.AddFeed:
+                case AdminPanelPages.EditFeed:
                 case AdminPanelPages.AddTemplate:
                 case AdminPanelPages.EditTemplate:
                 case AdminPanelPages.AddChunk:
@@ -48,6 +50,7 @@ namespace Treynessen.Controllers
                 case AdminPanelPages.DeleteProduct:
                 case AdminPanelPages.DeleteProductImage:
                 case AdminPanelPages.DeleteRedirection:
+                case AdminPanelPages.DeleteFeed:
                 case AdminPanelPages.DeleteTemplate:
                 case AdminPanelPages.DeleteChunk:
                 case AdminPanelPages.DeleteFileOrFolder:

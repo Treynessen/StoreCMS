@@ -28,8 +28,10 @@ namespace Treynessen.PagesManagement
                     model.Price = pp.Price;
                     model.OldPrice = pp.OldPrice;
                     model.Barcode = pp.Barcode;
+                    model.Article = pp.Article;
                     model.ShortDescription = pp.ShortDescription;
                     model.SpecialProduct = pp.SpecialProduct;
+                    model.InStock = pp.InStock;
                     model.PreviousPageID = pp.PreviousPageID;
                     break;
                 default:

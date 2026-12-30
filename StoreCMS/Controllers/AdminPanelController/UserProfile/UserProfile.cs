@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Linq;
+using Microsoft.AspNetCore.Mvc;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Entities;
 
@@ -11,9 +12,9 @@ namespace Treynessen.Controllers
         {
             HttpContext.Items["pageID"] = AdminPanelPages.UserProfile;
             User user = HttpContext.Items["User"] as User;
-            db.Entry(user).Collection(u => u.AdminPanelLogs).Load();
-            user.AdminPanelLogs.Reverse();
-            return View("UserProfile", user.AdminPanelLogs);
+            var logs = db.Entry(user).Collection(u => u.AdminPanelLogs).Query()
+                .OrderByDescending(log => log.ID).ToList();
+            return View("UserProfile", logs);
         }
     }
 }

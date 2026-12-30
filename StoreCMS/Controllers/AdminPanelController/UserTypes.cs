@@ -11,7 +11,7 @@ namespace Treynessen.Controllers
         public IActionResult UserTypes()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.UserTypes;
-            return View("UserTypes", db.UserTypes.AsNoTracking().ToArray());
+            return View("UserTypes", db.UserTypes.AsNoTracking().OrderBy(item => item.ID).ToArray());
         }
     }
 }

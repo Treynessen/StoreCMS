@@ -14,7 +14,7 @@ namespace Treynessen.Controllers
         [NonAction]
         public IActionResult CategoryPage(CategoryPage categoryPage, PageControllerModel model)
         {
-            Template template = db.Templates.AsNoTracking().FirstOrDefault(t => t.ID == categoryPage.TemplateId);
+            var template = FindPublicTemplate(categoryPage.TemplateId);
             if (template != null)
             {
                 ConfigurationHandler config = HttpContext.RequestServices.GetService<ConfigurationHandler>();
@@ -29,10 +29,10 @@ namespace Treynessen.Controllers
                     switch (model.Orderby)
                     {
                         case OrderBy.ascending_price:
-                            categoryProducts = categoryProducts.OrderBy(pp => pp.Price);
+                            categoryProducts = categoryProducts.OrderBy(pp => pp.Price).ThenBy(pp => pp.ID);
                             break;
                         case OrderBy.descending_price:
-                            categoryProducts = categoryProducts.OrderByDescending(pp => pp.Price);
+                            categoryProducts = categoryProducts.OrderByDescending(pp => pp.Price).ThenBy(pp => pp.ID);
                             break;
                     }
                 }
@@ -67,7 +67,7 @@ namespace Treynessen.Controllers
 
                 List<ProductPage> products = categoryProducts.AsNoTracking().ToList();
                 HttpContext.Items["products"] = products;
-                return View(template.TemplatePath, categoryPage);
+                return RenderPublicTemplate(template, categoryPage);
             }
             return Content(categoryPage.Content);
         }

@@ -20,12 +20,16 @@ public static class InstallationEvaluator
         return null;
     }
 
-    public static InstallationResult CheckCatalog(InstallationCatalog catalog, bool automatic = false)
+    public static InstallationResult CheckCatalog(InstallationCatalog catalog, bool automatic = false) =>
+        CheckCatalog(catalog, automatic, publicTemplates: true, feeds: automatic);
+
+    internal static InstallationResult CheckCatalog(InstallationCatalog catalog, bool automatic, bool publicTemplates,
+        bool productArticle = true, bool feeds = false, bool stock = false)
     {
         if (catalog?.Facts == null)
             return InstallationResult.Failure(InstallationState.SchemaRejected, "CatalogMissing", "Снимок каталогов недоступен.");
         if (automatic) catalog = new InstallationCatalog((JsonObject)catalog.Facts.DeepClone());
-        var expected = InstallationManifest.LoadFacts(automatic);
+        var expected = InstallationManifest.LoadFacts(automatic, publicTemplates, productArticle, feeds, stock);
         if (automatic && catalog.Facts["environment"] is JsonArray environments)
         {
             foreach (string flag in new[] { "super", "createDb", "createRole", "bypassRls", "replication", "schemaOwner" })
@@ -85,14 +89,14 @@ public static class InstallationEvaluator
     public static InstallationResult EvaluateData(InstallationData data, DateTime utcNow) =>
         EvaluateData(data, utcNow, automatic: false);
 
-    internal static InstallationResult EvaluateData(InstallationData data, DateTime utcNow, bool automatic)
+    internal static InstallationResult EvaluateData(InstallationData data, DateTime utcNow, bool automatic, bool publicTemplates = true, bool feeds = true)
     {
         InstallationResult Recover(string code) => InstallationResult.Failure(InstallationState.RecoveryRequired, code,
             "Состояние установки противоречиво или не поддерживается; автоматическое исправление запрещено.");
         if (data?.NonEmptyTables == null || data.Markers == null || data.Roles == null || data.Users == null
             || data.Overflow || utcNow.Kind != DateTimeKind.Utc || utcNow.Year < 2000 || utcNow.Year > 9998
             || data.Markers.Any(m => m == null) || data.Roles.Any(r => r == null) || data.Users.Any(u => u == null)) return Recover("IncompleteData");
-        var tables = InstallationManifest.GetApplicationTables(automatic);
+        var tables = InstallationManifest.GetApplicationTables(automatic, publicTemplates, feeds);
         if (data.NonEmptyTables.Count != tables.Count || tables.Any(t => !data.NonEmptyTables.ContainsKey(t))) return Recover("IncompleteTableState");
         if (data.NonEmptyTables["SecurityInstallation"] != (data.Markers.Count != 0)
             || data.NonEmptyTables["UserTypes"] != (data.Roles.Count != 0)

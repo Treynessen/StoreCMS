@@ -66,6 +66,8 @@ namespace Treynessen.PagesManagement
                     break;
 
                 case PageType.Product:
+                    if (model.Article != null && model.Article.Contains('\0'))
+                        return null;
                     // Т.к. продукт не может быть главной страницей
                     if (model.IsMainPage)
                         return null;
@@ -80,8 +82,10 @@ namespace Treynessen.PagesManagement
                     productPage.Price = model.Price;
                     productPage.OldPrice = model.OldPrice;
                     productPage.Barcode = model.Barcode;
+                    productPage.Article = string.IsNullOrEmpty(model.Article) ? null : model.Article;
                     productPage.ShortDescription = model.ShortDescription;
                     productPage.SpecialProduct = model.SpecialProduct;
+                    productPage.InStock = model.InStock ?? productPage.InStock;
                     productPage.RequestPath = $"{productPage.PreviousPage.RequestPath}/";
                     productPage.LastUpdate = DateTime.Now;
                     break;

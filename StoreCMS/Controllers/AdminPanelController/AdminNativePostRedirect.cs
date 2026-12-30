@@ -34,12 +34,19 @@ namespace Treynessen.Controllers
                 return;
 
             // [Комментарий ИИ-агента]: Назначение выбираем по привязанному селектору; чужие URL, query, идентификаторы и секреты в переход не копируем.
-            string location = Request.PathBase.Add(Request.Path).ToUriComponent() + "?pageID=" + (int)destination.Value;
+            string location = AdminPageLocation(destination.Value);
             if (!Url.IsLocalUrl(location))
                 return;
             Response.Headers["Location"] = location;
             executed.Result = StatusCode(StatusCodes.Status303SeeOther);
         }
+
+        private string AdminPageLocation(AdminPanelPages page, int? id = null) =>
+            Request.PathBase.Add(Request.Path).ToUriComponent() +
+            QueryString.Create("pageID", ((int)page).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                .Add(id is int itemID
+                    ? QueryString.Create("itemID", itemID.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    : QueryString.Empty).ToUriComponent();
 
         private static AdminPanelPages? GetNativePostPage(AdminPanelPages? page)
         {

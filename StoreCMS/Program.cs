@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Treynessen.Hosting;
+using Treynessen.Database.Backup;
 using Treynessen.LogManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -40,11 +41,22 @@ public class Program
             using var host = CleanupHost.Create(CmsStartup.CreateHostBuilder(args, journal, supervised).Build());
             var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
             var restart = host.Services.GetRequiredService<EngineRestart>();
-            using var ready = lifetime.ApplicationStarted.Register(() => journal.Record("StoreCMS.Startup", LogLevel.Information,
-                default, new TechnicalEvent(TechnicalCode.Ready, Operation.StartHost)));
+            bool readyToServe = false;
+            using var ready = lifetime.ApplicationStarted.Register(() =>
+            {
+                if (readyToServe)
+                    journal.Record("StoreCMS.Startup", LogLevel.Information, default,
+                        new TechnicalEvent(TechnicalCode.Ready, Operation.StartHost));
+            });
             using var stopping = lifetime.ApplicationStopping.Register(() => phase = Operation.StopHost);
             phase = Operation.Install;
-            await CmsStartup.InitializeAsync(host.Services, cancellation.Token);
+            if (await host.Services.GetRequiredService<DatabaseRestoreService>().RecoverBeforeStartupAsync())
+            {
+                await CmsStartup.InitializeAsync(host.Services, cancellation.Token);
+                readyToServe = true;
+            }
+            else
+                Console.Error.WriteLine("StoreCMS: обслуживание закрыто до подтверждения результата восстановления.");
             // [Комментарий ИИ-агента]: Установка подтверждается до открытия HTTP и запуска фоновой службы.
             phase = Operation.StartHost;
             await Microsoft.Extensions.Hosting.HostingAbstractionsHostExtensions.RunAsync(host, cancellation.Token);

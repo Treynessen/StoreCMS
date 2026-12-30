@@ -37,7 +37,7 @@ public sealed class PostgreSqlInstallationValidator
             var failure = InstallationEvaluator.CheckIdentity(identity, target);
             if (failure != null) return failure;
             var catalog = await ReadCatalogAsync(connection, transaction, target.Schema, deadline.Token, automatic);
-            failure = InstallationEvaluator.CheckCatalog(catalog, automatic);
+            failure = InstallationEvaluator.CheckCatalog(catalog, automatic, publicTemplates: true, feeds: automatic, stock: automatic);
             if (failure != null) return failure;
             var data = await ReadDataAsync(connection, transaction, deadline.Token, automatic);
             var result = EvaluateData(data, automatic);
@@ -62,10 +62,14 @@ public sealed class PostgreSqlInstallationValidator
         }
     }
 
-    internal static InstallationResult EvaluateData(InstallationData data, bool automatic) =>
+    internal const int MaxInstallationRoles = 256;
+    internal const int MaxInstallationUsers = 4096;
+    internal const int MaxInstallationNameLength = 256;
+
+    internal static InstallationResult EvaluateData(InstallationData data, bool automatic, bool publicTemplates = true, bool feeds = true) =>
         automatic && data.Markers.Any(m => m.Version != 3)
             ? InstallationResult.Failure(InstallationState.RecoveryRequired, "MarkerUpgradeRequired", "Требуется отдельное обновление маркера установки.")
-            : InstallationEvaluator.EvaluateData(data, DateTime.UtcNow, automatic);
+            : InstallationEvaluator.EvaluateData(data, DateTime.UtcNow, automatic, publicTemplates, feeds);
 
     internal static NpgsqlConnectionStringBuilder CreateReadOnlySettings(string value)
     {
@@ -116,7 +120,7 @@ public sealed class PostgreSqlInstallationValidator
         if (automatic)
         {
             var history = new JsonArray();
-            await using var command = new NpgsqlCommand("SELECT \"MigrationId\",\"ProductVersion\" FROM public.\"__EFMigrationsHistory\" ORDER BY \"MigrationId\" LIMIT 4", connection, transaction);
+            await using var command = new NpgsqlCommand("SELECT \"MigrationId\",\"ProductVersion\" FROM public.\"__EFMigrationsHistory\" ORDER BY \"MigrationId\" LIMIT 8", connection, transaction);
             await using var reader = await command.ExecuteReaderAsync(token);
             while (await reader.ReadAsync(token)) history.Add(new JsonObject { ["id"] = reader.GetString(0), ["version"] = reader.GetString(1) });
             facts.Add("migrationHistory", history);
@@ -124,11 +128,12 @@ public sealed class PostgreSqlInstallationValidator
         return new(facts);
     }
 
-    internal static async Task<InstallationData> ReadDataAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken token, bool automatic = false)
+    internal static async Task<InstallationData> ReadDataAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken token,
+        bool automatic = false, bool publicTemplates = true, bool feeds = true)
     {
         var nonEmpty = new Dictionary<string, bool>(StringComparer.Ordinal);
         using var quoting = new NpgsqlCommandBuilder();
-        foreach (string table in InstallationManifest.GetApplicationTables(automatic))
+        foreach (string table in InstallationManifest.GetApplicationTables(automatic, publicTemplates, feeds))
         {
             string qualified = quoting.QuoteIdentifier("public") + "." + quoting.QuoteIdentifier(table);
             await using var command = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM " + qualified + ")", connection, transaction) { CommandTimeout = 5 };
@@ -139,13 +144,13 @@ public sealed class PostgreSqlInstallationValidator
         await using (var reader = await command.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) markers.Add(new(reader.GetInt32(0), reader.GetInt32(1), reader.GetDateTime(2), reader.GetBoolean(3), automatic && !reader.IsDBNull(4) ? reader.GetInt32(4) : null, automatic && !reader.IsDBNull(5) ? reader.GetInt32(5) : null));
         var roles = new List<InstallationRole>();
-        await using (var command = new NpgsqlCommand("SELECT \"ID\",CASE WHEN length(\"Name\")<=256 THEN \"Name\" ELSE '' END,\"AccessLevel\" FROM public.\"UserTypes\" ORDER BY \"ID\" LIMIT 257", connection, transaction))
+        await using (var command = new NpgsqlCommand($"SELECT \"ID\",CASE WHEN length(\"Name\")<={MaxInstallationNameLength} THEN \"Name\" ELSE '' END,\"AccessLevel\" FROM public.\"UserTypes\" ORDER BY \"ID\" LIMIT {MaxInstallationRoles + 1}", connection, transaction))
         await using (var reader = await command.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) roles.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2)));
         var users = new List<InstallationUser>();
-        await using (var command = new NpgsqlCommand("SELECT \"ID\",CASE WHEN length(\"Login\")<=256 THEN \"Login\" ELSE '' END,\"UserTypeID\",substring(\"Password\" from 1 for 85),\"IdleTime\",\"RequirePasswordChange\" FROM public.\"Users\" ORDER BY \"ID\" LIMIT 4097", connection, transaction))
+        await using (var command = new NpgsqlCommand($"SELECT \"ID\",CASE WHEN length(\"Login\")<={MaxInstallationNameLength} THEN \"Login\" ELSE '' END,\"UserTypeID\",substring(\"Password\" from 1 for 85),\"IdleTime\",\"RequirePasswordChange\" FROM public.\"Users\" ORDER BY \"ID\" LIMIT {MaxInstallationUsers + 1}", connection, transaction))
         await using (var reader = await command.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) users.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2), reader.GetString(3), reader.GetInt64(4), reader.GetBoolean(5)));
-        return new(nonEmpty, markers.AsReadOnly(), roles.AsReadOnly(), users.AsReadOnly(), roles.Count > 256 || users.Count > 4096 || markers.Count > 2);
+        return new(nonEmpty, markers.AsReadOnly(), roles.AsReadOnly(), users.AsReadOnly(), roles.Count > MaxInstallationRoles || users.Count > MaxInstallationUsers || markers.Count > 2);
     }
 }

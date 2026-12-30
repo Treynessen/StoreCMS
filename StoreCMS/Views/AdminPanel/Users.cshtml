@@ -8,7 +8,7 @@
     Context.Items["PageName"] = localization.PageName;
     Context.Items["PageStyle"] = "/styles/admin_panel/users.css";
     int? systemUserId = db.SecurityInstallation.AsNoTracking().SingleOrDefault()?.SystemUserId;
-    UserType[] userTypes = db.UserTypes.AsNoTracking().ToArray();
+    UserType[] userTypes = db.UserTypes.AsNoTracking().OrderBy(type => type.ID).ToArray();
 }
 <script>
                 function errorMsg(formElement) {

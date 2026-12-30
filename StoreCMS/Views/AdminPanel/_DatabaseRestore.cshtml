@@ -1,0 +1,85 @@
+<div id="database-restore" class="database-backup-part"
+     data-endpoint="@ViewData["BackupEndpoint"]" data-generation="@ViewData["BackupGeneration"]"
+     data-admin-url="@Context.Request.PathBase.Add(Context.Request.Path).ToUriComponent()"
+     data-restart-ready="@(ViewData["BackupCanRestore"] is true ? "true" : "false")">
+    <h3>Восстановление базы данных</h3>
+    <p>Проверьте резервную копию JSON перед восстановлением.</p>
+    <form id="database-backup-check" class="settings-actions">
+        <label for="database-backup-file">Резервная копия JSON</label>
+        <input id="database-backup-file" type="file" accept=".json,application/json" required>
+        <button type="submit">Проверить резервную копию</button>
+        <button id="database-backup-cancel" type="button" hidden>Отменить</button>
+    </form>
+    <p id="database-restore-status" role="status"></p>
+    <div id="database-backup-verified" hidden>
+        <dl class="database-backup-summary">
+            <dt>Файл</dt><dd data-field="name"></dd>
+            <dt>Размер</dt><dd data-field="bytes"></dd>
+            <dt>Дата создания</dt><dd data-field="createdUtc"></dd>
+            <dt>Версия формата</dt><dd data-field="version"></dd>
+            <dt>Профиль базы данных</dt><dd data-field="profile"></dd>
+            <dt>Количество записей</dt><dd data-field="rows"></dd>
+            <dt>Целостность</dt><dd data-field="integrity"></dd>
+        </dl>
+        <p id="database-backup-warning" hidden></p>
+        <div class="settings-actions">
+            <button id="database-restore-open" type="button">Восстановить базу данных</button>
+        </div>
+        @if (ViewData["BackupCanRestore"] is not true)
+        {
+            <p>Для восстановления нужен доступный управляемый перезапуск движка.</p>
+        }
+    </div>
+
+    <dialog id="database-restore-dialog" class="admin-restart-dialog" role="alertdialog"
+            aria-labelledby="database-restore-dialog-title" aria-describedby="database-restore-consequences database-restore-waiting database-restore-result">
+        <h2 id="database-restore-dialog-title">Восстановить базу данных?</h2>
+        <div id="database-restore-consequences">
+            <p id="database-restore-cross-installation" hidden><strong>Резервная копия создана в другой установке StoreCMS. При восстановлении все текущие данные, включая пользователей и системного администратора, будут заменены данными из резервной копии.</strong></p>
+            <p>Текущие данные базы будут заменены содержимым резервной копии. Перед заменой StoreCMS автоматически создаст страховочную копию.</p>
+            <p>Шаблоны, части шаблонов, шаблон товарного блока и фиды восстанавливаются вместе с базой данных. Изображения, настройки и другие физические файлы сайта не восстанавливаются. Убедитесь, что копия базы согласована с физическими файлами сайта.</p>
+            <p id="database-restore-clears-feeds" hidden><strong>В этой версии копии нет фидов. При полном восстановлении все текущие фиды будут удалены.</strong></p>
+            <p>После восстановления движок будет перезапущен. Войдите в административную панель повторно.</p>
+        </div>
+        <form id="database-restore-confirm" autocomplete="off">
+            <div id="database-restore-legacy" hidden>
+                <label for="database-restore-product-block">Если товарный блок был настроен, выберите его исходник из той же установки (product_block.template)</label>
+                <input id="database-restore-product-block" type="file" accept=".template" disabled>
+            </div>
+            <label for="database-restore-password">Пароль системного пользователя на момент создания копии</label>
+            <input id="database-restore-password" type="password" maxlength="1024" autocomplete="off" required>
+            <p id="database-restore-progress" role="status"></p>
+            <div class="delete-confirmation-actions">
+                <button type="button" class="delete-confirmation-cancel" autofocus>Отмена</button>
+                <button type="submit" class="delete-confirmation-confirm">Восстановить</button>
+            </div>
+        </form>
+        <div id="database-restore-waiting" hidden tabindex="-1">
+            <p>Создаётся страховочная копия и выполняется восстановление базы данных.</p>
+            <p>После успешного восстановления движок будет автоматически перезапущен.</p>
+            <p>Не закрывайте и не обновляйте страницу.</p>
+        </div>
+        <div id="database-restore-result" hidden>
+            <p id="database-restore-result-message" role="status"></p>
+            <a id="database-restore-login" hidden>Открыть административную панель</a>
+            <div class="delete-confirmation-actions">
+                <button id="database-restore-result-close" type="button" class="delete-confirmation-cancel">Закрыть</button>
+            </div>
+        </div>
+    </dialog>
+</div>
+
+<section class="database-backup-part" aria-labelledby="database-safety-title">
+    <h3 id="database-safety-title">Страховочные резервные копии</h3>
+    <p id="database-safety-status" role="status"></p>
+    <ul id="database-safety-list"></ul>
+    <template id="database-safety-row">
+        <li class="settings-actions"><span></span><button type="button" data-action="download">Скачать</button>
+            <button type="button" data-action="delete">Удалить</button></li>
+    </template>
+    <form id="database-safety-download" method="post" asp-antiforgery="false" hidden>
+        @Html.AntiForgeryToken()
+        <input name="id" type="hidden">
+    </form>
+</section>
+<script src="/scripts/admin_panel/database_restore.js?v=e20-final"></script>

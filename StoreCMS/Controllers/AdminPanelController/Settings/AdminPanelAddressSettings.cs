@@ -9,12 +9,15 @@ namespace Treynessen.Controllers;
 
 public partial class AdminPanelController
 {
-    private bool CanEditAdminPath()
+    private bool CanEditAdminPath() => CanRunCriticalSettingsOperation(AdminPanelPages.ChangeAdminPanelAddress);
+
+    private bool CanRunCriticalSettingsOperation(AdminPanelPages operation)
     {
         var user = GetAuthenticatedUser();
         return user?.UserType?.AccessLevel == AccessLevel.VeryHigh
             && SecurityFunctions.HasAccessTo(AdminPanelPages.Settings, user, HttpContext)
-            && SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, HttpContext);
+            && SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, HttpContext)
+            && SecurityFunctions.HasAccessTo(operation, user, HttpContext);
     }
 
     private void PrepareAdminPathRecommendation()

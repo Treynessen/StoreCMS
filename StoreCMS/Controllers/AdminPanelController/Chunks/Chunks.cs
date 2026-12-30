@@ -11,7 +11,7 @@ namespace Treynessen.Controllers
         public IActionResult Chunks()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.Chunks;
-            return View("Chunks/ChunksPage", db.Chunks.AsNoTracking().ToArray());
+            return View("Chunks/ChunksPage", db.Chunks.AsNoTracking().OrderBy(item => item.ID).ToArray());
         }
     }
 }

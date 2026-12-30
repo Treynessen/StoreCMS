@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Treynessen.Security;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Database.Entities;
+using Treynessen.Hosting;
 
 namespace Treynessen.Controllers
 {
@@ -11,6 +12,7 @@ namespace Treynessen.Controllers
         [HttpGet]
         public IActionResult AdminPanel(Model model)
         {
+            Response.Headers[EngineRestart.GenerationHeader] = HttpContext.RequestServices.GetRequiredService<EngineRestart>().Generation;
             // Проверяем кукисы пользователя на наличие информации о предыдущем входе
             // Если кукисы некорректны, либо вышло время возможного бездействия, то
             // отправляем пользователя на логин форму
@@ -62,6 +64,12 @@ namespace Treynessen.Controllers
                     return ProductImages(model.itemID);
                 case AdminPanelPages.Redirections:
                     return Redirections();
+                case AdminPanelPages.Feeds:
+                    return Feeds();
+                case AdminPanelPages.AddFeed:
+                    return FeedEditor(new FeedModel());
+                case AdminPanelPages.EditFeed:
+                    return EditFeed(model.itemID);
                 case AdminPanelPages.Templates:
                     return Templates();
                 case AdminPanelPages.AddTemplate:

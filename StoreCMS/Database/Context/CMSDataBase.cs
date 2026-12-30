@@ -18,8 +18,10 @@ namespace Treynessen.Database.Context
         public DbSet<CategoryPage> CategoryPages { get; set; }
         public DbSet<ProductPage> ProductPages { get; set; }
         
+        public DbSet<Feed> Feeds { get; set; }
         public DbSet<Template> Templates { get; set; }
         public DbSet<Chunk> Chunks { get; set; }
+        internal DbSet<ProductBlock> ProductBlocks => Set<ProductBlock>();
 
 
         public DbSet<Redirection> Redirections { get; set; }

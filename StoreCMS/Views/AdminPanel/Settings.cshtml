@@ -1,20 +1,19 @@
 @using Microsoft.AspNetCore.Html;
-@using Treynessen.Functions;
-@using Treynessen.Extensions;
 @using Treynessen.SettingsManagement;
 @inject ISettingsLocalization localization
 @inject ConfigurationHandler configuration
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment env
 @{
     Layout = "CommonPage";
+    string productBlockSource = ViewData["ProductBlockSource"] as string;
     string activeAdminPath = ViewData["ActiveAdminPath"] as string;
     string savedAdminPath = ViewData["SavedAdminPath"] as string;
     bool canEditAdminPath = ViewData["CanEditAdminPath"] is true;
+    bool canRestoreDatabaseBackup = ViewData["CanRestoreDatabaseBackup"] is true;
     string engineGeneration = ViewData["EngineGeneration"] as string;
     User user = Context.Items["User"] as User;
     Context.Items["PageName"] = localization.PageName;
     AccessLevelConfiguration accessLevelConfiguration = Context.Items["AccessLevelConfiguration"] as AccessLevelConfiguration;
-    Context.Items["PageStyle"] = "/styles/admin_panel/settings.css?v=15e3.2";
+    Context.Items["PageStyle"] = "/styles/admin_panel/settings.css?v=15e7";
     Template[] templates = Context.Items["Templates"] as Template[];
     int? searchPageTemplateId = null;
     try
@@ -62,6 +61,10 @@ new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.Chunks, Html.Raw
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.AddChunk, Html.Raw(localization.AccessLevelToAddChunk)),
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.EditChunk, Html.Raw(localization.AccessLevelToEditChunk)),
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.DeleteChunk, Html.Raw(localization.AccessLevelToDeleteChunk)),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.Feeds, new HtmlString("Уровень доступа к списку фидов")),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.AddFeed, new HtmlString("Уровень доступа к добавлению фида")),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.EditFeed, new HtmlString("Уровень доступа к изменению фида")),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.DeleteFeed, new HtmlString("Уровень доступа к удалению фида")),
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.FileManager, Html.Raw(localization.AccessLevelToFileManager)),
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.UploadFile, Html.Raw(localization.AccessLevelToUploadFile)),
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.CreateFolder, Html.Raw(localization.AccessLevelToCreateFolder)),
@@ -86,7 +89,11 @@ new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.UserProfile, Htm
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.EditUserData, Html.Raw(localization.AccessLevelToEditUserData)),
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.GetUserLog, Html.Raw(localization.AccessLevelToGetUserLog)),
 new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.Settings, Html.Raw(localization.AccessLevelToSettings)),
-new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.EditSettings, Html.Raw(localization.AccessLevelToEditSettings))
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.EditSettings, Html.Raw(localization.AccessLevelToEditSettings)),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.RestartEngine, new HtmlString("Уровень доступа к перезапуску движка")),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.ChangeAdminPanelAddress, new HtmlString("Уровень доступа к изменению адреса административной панели")),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.DownloadDatabaseBackup, new HtmlString("Уровень доступа к созданию резервной копии БД")),
+new KeyValuePair<AdminPanelPages, IHtmlContent>(AdminPanelPages.RestoreDatabaseBackup, new HtmlString("Уровень доступа к восстановлению БД"))
 };
     List<IHtmlContent> accessLevels = new List<IHtmlContent>()
 {
@@ -126,6 +133,10 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
             <button type="submit" aria-describedby="database-backup-description">@localization.DatabaseBackupDownload</button>
         </form>
         <p id="database-backup-status" role="status"></p>
+        @if (canRestoreDatabaseBackup)
+        {
+            @await Html.PartialAsync("_DatabaseRestore")
+        }
     </section>
     <script>
         (() => {
@@ -171,6 +182,12 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
         })();
     </script>
 }
+else if (canRestoreDatabaseBackup)
+{
+    <section class="database-backup">
+        @await Html.PartialAsync("_DatabaseRestore")
+    </section>
+}
             <form id="save-settings" method="post" data-admin-ajax>
                 @Html.AntiForgeryToken()
                 @if (SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, Context))
@@ -185,7 +202,8 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                     }
                     const saveSettings = createSendDataEventHandler('POST', 'save-settings', responseHandler);
                     document.getElementById('save-settings-button').addEventListener('click', function (event) {
-                        document.getElementById('admin-path-error').textContent = '';
+                        const adminPathError = document.getElementById('admin-path-error');
+                        if (adminPathError) adminPathError.textContent = '';
                         saveSettings(event);
                     });
                     document.addEventListener('DOMContentLoaded', function () {
@@ -195,19 +213,14 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                 }
                 <table id="admin-panel-settings">
                     <tr><td colspan="2">@localization.AdminPanelSettings</td></tr>
+                    @if (canEditAdminPath)
+                    {
                     <tr>
                         <td><label for="admin-path">@localization.AdminPanelAddress</label></td>
                         <td class="without-padding">
-                            @if (canEditAdminPath)
-                            {
                                 <input id="admin-path" type="text" name="SettingsModel.AdminPath"
                                        value="/@savedAdminPath" maxlength="@(AdminPanelAddress.MaximumPathLength + 1)" aria-describedby="admin-path-error admin-path-restart">
                                 <input type="hidden" name="SettingsModel.ExpectedAdminPath" value="@savedAdminPath">
-                            }
-                            else
-                            {
-                                <input id="admin-path" type="text" value="/@savedAdminPath" disabled>
-                            }
                             <div id="admin-path-error" class="admin-path-notice" role="alert"></div>
                             @if (savedAdminPath != activeAdminPath)
                             {
@@ -219,6 +232,7 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                             }
                         </td>
                     </tr>
+                    }
                     <tr class="with-padding">
                         <td>@localization.ActiveAdminPanelAddress</td>
                         <td>@Context.Request.PathBase/@activeAdminPath</td>
@@ -270,11 +284,11 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
                     <tr><td>@Html.Raw(localization.ProductTemplate)</td></tr>
                     @if (SecurityFunctions.HasAccessTo(AdminPanelPages.EditSettings, user, Context))
                     {
-                    <tr><td class="without-padding"><textarea id="ProductBlockTemplate" name="SettingsModel.ProductBlockTemplate">@Html.Raw(OtherFunctions.GetFileContent(env.GetProductBlockTemplateFullPath()))</textarea></td></tr>
+                    <tr><td class="without-padding"><textarea id="ProductBlockTemplate" name="SettingsModel.ProductBlockTemplate">@("\n" + productBlockSource)</textarea></td></tr>
                     }
                     else
                     {
-                    <tr><td class="without-padding"><textarea disabled>@Html.Raw(OtherFunctions.GetFileContent(env.GetProductBlockTemplateFullPath()))</textarea></td></tr>
+                    <tr><td class="without-padding"><textarea disabled>@("\n" + productBlockSource)</textarea></td></tr>
                     }
                 </table>
                 @*SEARCH PAGE SETTINGS*@
@@ -398,5 +412,8 @@ Html.Raw($"5 - {localization.VeryHighAccessLevel}")
         </div>
         <a id="restart-engine-return" hidden>@localization.GoToSettings</a>
     </dialog>
-    <script src="/scripts/admin_panel/restart_engine.js?v=15c6.2"></script>
+}
+@if (engineGeneration != null || canRestoreDatabaseBackup)
+{
+    <script src="/scripts/admin_panel/restart_engine.js?v=15e7"></script>
 }

@@ -13,23 +13,10 @@ internal static class BackupFiles
     private const UnixFileMode PrivateDirectory = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
     private const UnixFileMode PrivateFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
-    internal static string Prepare(string contentRoot)
+    internal static string Prepare(string contentRoot, bool validation = false)
     {
-        string privateRoot = Path.Combine(contentRoot, "App_Data");
-        Directory.CreateDirectory(privateRoot);
-        RejectLink(privateRoot);
-
-        string directory = Path.Combine(privateRoot, "DatabaseBackups");
-        if (OperatingSystem.IsWindows())
-            PrepareWindows(directory);
-        else
-        {
-            Directory.CreateDirectory(directory, PrivateDirectory);
-            RejectLink(directory);
-            if (File.GetUnixFileMode(directory) != PrivateDirectory)
-                throw new UnauthorizedAccessException("Недостаточная изоляция каталога экспорта.");
-        }
-
+        string directory = PreparePrivateDirectory(contentRoot, validation ? "DatabaseBackupValidation" : "DatabaseBackups");
+        if (validation) return directory;
         DateTime cutoff = DateTime.UtcNow.AddDays(-1);
         foreach (string file in Directory.EnumerateFiles(directory, Prefix + "*"))
         {
@@ -45,7 +32,27 @@ internal static class BackupFiles
         return directory;
     }
 
-    private static void RejectLink(string path)
+    internal static string PreparePrivateDirectory(string contentRoot, string name)
+    {
+        string privateRoot = Path.Combine(contentRoot, "App_Data");
+        Directory.CreateDirectory(privateRoot);
+        RejectLink(privateRoot);
+
+        string directory = Path.Combine(privateRoot, name);
+        if (OperatingSystem.IsWindows())
+            PrepareWindows(directory);
+        else
+        {
+            Directory.CreateDirectory(directory, PrivateDirectory);
+            RejectLink(directory);
+            if (File.GetUnixFileMode(directory) != PrivateDirectory)
+                throw new UnauthorizedAccessException("Недостаточная изоляция каталога экспорта.");
+        }
+
+        return directory;
+    }
+
+    internal static void RejectLink(string path)
     {
         if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
             throw new UnauthorizedAccessException("Каталог экспорта не должен быть ссылкой.");
@@ -76,14 +83,16 @@ internal static class BackupFiles
 
     internal static string NewPartialPath(string directory) => Path.Combine(directory, Prefix + Guid.NewGuid().ToString("N") + ".partial");
 
-    internal static FileStream OpenWrite(string path)
+    internal static FileStream OpenWrite(string path, bool validation = false, bool durable = false)
     {
         var options = new FileStreamOptions
         {
             Mode = FileMode.CreateNew,
-            Access = FileAccess.Write,
+            Access = validation || durable ? FileAccess.ReadWrite : FileAccess.Write,
             Share = FileShare.None,
-            Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
+            Options = FileOptions.Asynchronous | FileOptions.SequentialScan |
+                (validation ? FileOptions.DeleteOnClose : FileOptions.None) |
+                (durable ? FileOptions.WriteThrough : FileOptions.None),
             BufferSize = 64 * 1024
         };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = PrivateFile;

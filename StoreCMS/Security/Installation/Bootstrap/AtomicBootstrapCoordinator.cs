@@ -27,9 +27,9 @@ internal sealed class AtomicBootstrapCoordinator
         {
             var preflight = await backend.InspectAsync(deadline.Token);
             if (preflight?.State != InstallationState.NotInitialized) return Map(preflight);
-            if (!DatabaseInteraction.CorrectPassword(initialPassword))
+            if (!BootstrapPlan.IsValidInitialPasswordOverride(initialPassword))
                 return new(BootstrapState.AuthorizationRequired, "InitialAdminPasswordRequiredOrInvalid");
-            plan = BootstrapPlan.Create(clock(), initialPassword);
+            plan = BootstrapPlan.Create(clock(), initialPassword ?? BootstrapPlan.DefaultInitialPassword);
         }
         catch (Exception error) { return BeforeCommitFailure(error) with { Failure = error }; }
 

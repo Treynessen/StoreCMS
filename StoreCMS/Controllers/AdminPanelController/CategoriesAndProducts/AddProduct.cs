@@ -17,7 +17,7 @@ namespace Treynessen.Controllers
             var categoryPage = db.CategoryPages.AsNoTracking().FirstOrDefault(cp => cp.ID == itemID.Value);
             if (categoryPage == null)
                 return Redirect($"{HttpContext.Request.Path}?pageID={(int)AdminPanelPages.Categories}");
-            Template[] templates = db.Templates.AsNoTracking().ToArray();
+            Template[] templates = db.Templates.AsNoTracking().OrderBy(item => item.ID).ToArray();
             int? lastProductTemplateID = categoryPage.LastProductTemplateID;
             if (lastProductTemplateID.HasValue)
             {

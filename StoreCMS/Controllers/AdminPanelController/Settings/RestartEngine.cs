@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Treynessen.AdminPanelTypes;
 using Treynessen.Hosting;
+using Treynessen.LogManagement;
 using Treynessen.SettingsManagement;
 
 namespace Treynessen.Controllers;
@@ -13,7 +14,7 @@ public partial class AdminPanelController
 {
     private IActionResult RestartEngine()
     {
-        if (!CanEditAdminPath())
+        if (!CanRunCriticalSettingsOperation(AdminPanelPages.RestartEngine))
             return StatusCode(StatusCodes.Status403Forbidden);
 
         var services = HttpContext.RequestServices;
@@ -31,6 +32,8 @@ public partial class AdminPanelController
                 stop();
                 return Task.CompletedTask;
             }));
+            if (result == RestartRequestResult.Accepted)
+                LogManagementFunctions.TryAddCommittedAdminPanelLog(db, HttpContext, localization.EngineRestartRequested);
             return result switch
             {
                 RestartRequestResult.Unavailable => Conflict(new { error = "engine_restart_unavailable" }),

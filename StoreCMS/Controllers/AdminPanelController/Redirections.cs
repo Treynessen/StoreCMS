@@ -11,7 +11,7 @@ namespace Treynessen.Controllers
         public IActionResult Redirections()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.Redirections;
-            return View("Redirections", db.Redirections.AsNoTracking().ToArray());
+            return View("Redirections", db.Redirections.AsNoTracking().OrderBy(item => item.ID).ToArray());
         }
     }
 }

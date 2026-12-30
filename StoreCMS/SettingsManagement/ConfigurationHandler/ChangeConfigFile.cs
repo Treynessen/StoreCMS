@@ -13,7 +13,7 @@ namespace Treynessen.SettingsManagement
 
         public void ChangeConfigFile(SettingsModel model) => ChangeConfigFile(model, null);
 
-        internal void ChangeConfigFile(SettingsModel model, string adminSegment)
+        internal bool ChangeConfigFile(SettingsModel model, string adminSegment)
         {
             ArgumentNullException.ThrowIfNull(model);
             ArgumentNullException.ThrowIfNull(model.AccessSettings);
@@ -30,6 +30,9 @@ namespace Treynessen.SettingsManagement
                 SetValue(root, "SearchPageSettings", "SearchPageTemplateId", (model.SearchPageTemplateId ?? 0).ToString(CultureInfo.InvariantCulture));
                 SetValue(root, "SearchPageSettings", "MaxNumberOfSymbolsInSearchQuery", (model.MaxNumberOfSymbolsInSearchQuery ?? 0).ToString(CultureInfo.InvariantCulture));
                 SetValue(root, "PageNotFoundSettings", "PageNotFoundTemplateId", (model.PageNotFoundTemplateId ?? 0).ToString(CultureInfo.InvariantCulture));
+                const string accessSection = "AdminPanelAccessSettings";
+                var previous = root[ExistingName(root, accessSection)] as JsonObject;
+                bool accessChanged = false;
                 foreach ((AdminPanelPages page, AccessLevel? level) in new (AdminPanelPages, AccessLevel?)[]
                 {
                         (AdminPanelPages.MainPage, model.AccessSettings.MainPage),
@@ -62,6 +65,10 @@ namespace Treynessen.SettingsManagement
                         (AdminPanelPages.AddChunk, model.AccessSettings.AddChunk),
                         (AdminPanelPages.EditChunk, model.AccessSettings.EditChunk),
                         (AdminPanelPages.DeleteChunk, model.AccessSettings.DeleteChunk),
+                        (AdminPanelPages.Feeds, model.AccessSettings.Feeds),
+                        (AdminPanelPages.AddFeed, model.AccessSettings.AddFeed),
+                        (AdminPanelPages.EditFeed, model.AccessSettings.EditFeed),
+                        (AdminPanelPages.DeleteFeed, model.AccessSettings.DeleteFeed),
                         (AdminPanelPages.FileManager, model.AccessSettings.FileManager),
                         (AdminPanelPages.UploadFile, model.AccessSettings.UploadFile),
                         (AdminPanelPages.CreateFolder, model.AccessSettings.CreateFolder),
@@ -87,10 +94,22 @@ namespace Treynessen.SettingsManagement
                         (AdminPanelPages.GetUserLog, model.AccessSettings.GetUserLog),
                         (AdminPanelPages.Settings, model.AccessSettings.Settings),
                         (AdminPanelPages.EditSettings, model.AccessSettings.EditSettings),
+                        (AdminPanelPages.RestartEngine, model.AccessSettings.RestartEngine),
+                        (AdminPanelPages.ChangeAdminPanelAddress, model.AccessSettings.ChangeAdminPanelAddress),
+                        (AdminPanelPages.DownloadDatabaseBackup, model.AccessSettings.DownloadDatabaseBackup),
+                        (AdminPanelPages.RestoreDatabaseBackup, model.AccessSettings.RestoreDatabaseBackup),
                 })
-                    SetValue(root, "AdminPanelAccessSettings", page.ToString(), ((int)(level ?? AccessLevel.VeryHigh)).ToString(CultureInfo.InvariantCulture));
+                {
+                    string key = page.ToString();
+                    int next = (int)(level ?? AccessLevel.VeryHigh);
+                    int effective = previous != null && int.TryParse(previous[ExistingName(previous, key)]?.ToString(), out int current)
+                        && Enum.IsDefined((AccessLevel)current) ? current : (int)AccessLevel.VeryHigh;
+                    accessChanged |= effective != next;
+                    SetValue(root, accessSection, key, next.ToString(CultureInfo.InvariantCulture));
+                }
 
                 WriteDocument(root);
+                return accessChanged;
             }
         }
 

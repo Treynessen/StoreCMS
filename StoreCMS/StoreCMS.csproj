@@ -2,25 +2,25 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-	<PreserveCompilationContext>true</PreserveCompilationContext>
-	<MvcRazorExcludeRefAssembliesFromPublish>false</MvcRazorExcludeRefAssembliesFromPublish>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Treynessen</RootNamespace>
     <AssemblyName>StoreCMS</AssemblyName>
-    <InformationalVersion>14A.2</InformationalVersion>
+    <Version>16.0.0</Version>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RazorCompileOnBuild>true</RazorCompileOnBuild>
-    <PreserveCompilationReferences>true</PreserveCompilationReferences>
     <CopyRazorGenerateFilesToPublishDirectory>true</CopyRazorGenerateFilesToPublishDirectory>
   </PropertyGroup>
 
   <ItemGroup>
     <Folder Include="wwwroot\" />
-    <Content Update="Views/**/*.cshtml" CopyToPublishDirectory="PreserveNewest" />
+    <Content Remove="Views/Templates/**/*.cshtml;Views/Chunks/**/*.cshtml;Settings/product_block.cshtml;Settings/product_block.template;Settings/config.json" />
+    <Content Update="Views/AdminPanel/**/*.cshtml" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ThirdParty/SkiaSharp/*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.13" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.13" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.13" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
@@ -36,5 +36,11 @@
     <EmbeddedResource Include="Security/Installation/E17Manifest.json" LogicalName="StoreCMS.Installation.E17Manifest.json" />
     <EmbeddedResource Include="Security/Installation/E17Schema.sql" LogicalName="StoreCMS.Installation.E17Schema.sql" />
     <EmbeddedResource Include="Security/Installation/E13Manifest.json" LogicalName="StoreCMS.Installation.E13Manifest.json" />
+    <EmbeddedResource Include="Security/Installation/Upgrades/ProductArticle.sql" LogicalName="StoreCMS.Installation.ProductArticle.sql" />
+    <EmbeddedResource Include="Security/Installation/Upgrades/Feeds.sql" LogicalName="StoreCMS.Installation.Feeds.sql" />
+    <EmbeddedResource Include="Security/Installation/Upgrades/ProductStock.sql" LogicalName="StoreCMS.Installation.ProductStock.sql" />
+    <EmbeddedResource Include="Security/Installation/FeedsFacts.json" LogicalName="StoreCMS.Installation.FeedsFacts.json" />
+    <EmbeddedResource Include="Security/Installation/Upgrades/PublicTemplates.sql" LogicalName="StoreCMS.Installation.PublicTemplates.sql" />
+    <EmbeddedResource Include="Security/Installation/PublicTemplatesFacts.json" LogicalName="StoreCMS.Installation.PublicTemplatesFacts.json" />
   </ItemGroup>
 </Project>

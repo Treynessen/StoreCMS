@@ -1,6 +1,4 @@
-﻿using System.Linq;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Mvc;
 using Treynessen.Database.Entities;
 
 namespace Treynessen.Controllers
@@ -10,12 +8,8 @@ namespace Treynessen.Controllers
         [NonAction]
         public IActionResult UsualPage(UsualPage usualPage)
         {
-            Template template = db.Templates.AsNoTracking().FirstOrDefault(t => t.ID == usualPage.TemplateId);
-            if (template != null)
-            {
-                return View(template.TemplatePath, usualPage);
-            }
-            return Content(usualPage.Content);
+            var template = FindPublicTemplate(usualPage.TemplateId);
+            return template == null ? Content(usualPage.Content) : RenderPublicTemplate(template, usualPage);
         }
     }
 }

@@ -1,0 +1,94 @@
+@using System.Linq
+@using System.Text.Json
+@using Treynessen.Feeds
+@using Treynessen.Functions
+@model FeedModel
+@inject Treynessen.Translit.EnRuTranslit Transliteration
+@{
+    Layout = "CommonPage";
+    Context.Items["PageStyle"] = "/styles/admin_panel/templates/work_with_template.css?v=e20-ui";
+    bool editing = ViewData["Editing"] is true;
+    Context.Items["PageName"] = editing ? "Изменить фид" : "Добавить фид";
+    var action = editing ? AdminPanelPages.EditFeed : AdminPanelPages.AddFeed;
+    var prefix = Context.Request.PathBase.Value + "/feeds/";
+    var address = ViewData["FeedAddress"] is string url ? Uri.UnescapeDataString(url) : prefix;
+    var normalization = JsonSerializer.Serialize(new
+    {
+        name = FeedNames.NamePattern,
+        reservedName = FeedNames.ReservedNamePattern,
+        extension = FeedNames.ExtensionPattern,
+        nameLimit = FeedNames.NameLimit,
+        fileNameLimit = FeedNames.FileNameLimit,
+        characters = ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_ ,()/\\.:Kİ"
+            + Transliteration.Alphabet + Transliteration.Alphabet.ToLowerInvariant())
+            .ToDictionary(character => character.ToString(), character => OtherFunctions.GetCorrectName(character.ToString(), Context))
+    });
+}
+<script src="/scripts/admin_panel/insert_tab.js"></script>
+<form id="feed-editor" class="page-container feed-editor" method="post" data-admin-ajax action="@Context.Request.PathBase.Add(Context.Request.Path).ToUriComponent()">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="pageID" value="@((int)action)" />
+    @if (editing)
+    {
+        <input type="hidden" name="itemID" value="@Model.ID" />
+    }
+    @if (ViewData["FeedError"] is string error)
+    {
+        <span role="alert">@error</span>
+    }
+    <div class="feed-name-fields">
+        <div>
+            <label for="Name">Имя файла</label>
+            <input type="text" id="Name" name="FeedModel.Name" value="@Model.Name" required />
+        </div>
+        <div>
+            <label for="Extension">Расширение файла</label>
+            <input type="text" id="Extension" name="FeedModel.Extension" value="@Model.Extension" maxlength="@FeedNames.FileNameLimit" required />
+        </div>
+    </div>
+    <div class="feed-address">Адрес файла: <output id="FeedAddress" style="white-space: pre-wrap" data-prefix="@prefix" data-normalization="@normalization">@address</output></div>
+    <label for="TemplateSource">Код шаблона файла</label>
+    <textarea id="TemplateSource" name="FeedModel.TemplateSource">@("\n" + Model.TemplateSource)</textarea>
+    <input id="SaveFeed" type="submit" value="Сохранить" />
+</form>
+<script>
+    const editingFeed = @(editing ? "true" : "false");
+    document.getElementById('SaveFeed').addEventListener('click',
+        createSendDataEventHandler('POST', 'feed-editor', request => {
+            alert('Фид сохранён');
+            if (editingFeed)
+                location.reload();
+            else
+                location.replace(request.getResponseHeader('Location'));
+        }, form => form.reportValidity(), editingFeed ? 200 : 201));
+    document.getElementById('TemplateSource').addEventListener('keydown', insertTabEventHandler);
+
+    (() => {
+        const name = document.getElementById('Name');
+        const extension = document.getElementById('Extension');
+        const address = document.getElementById('FeedAddress');
+        const rules = JSON.parse(address.dataset.normalization);
+        const entire = pattern => new RegExp('^(?:' + pattern + ')$(?![\\s\\S])', 'u');
+        const normalizedName = entire(rules.name);
+        const reservedName = entire(rules.reservedName);
+        const normalizedExtension = entire(rules.extension);
+        const utf8 = new TextEncoder();
+
+        function updateAddress() {
+            const stem = /^[\p{Z}\t-\r\u0085]*$/u.test(name.value) ? '' :
+                Array.from(name.value, character => rules.characters[character] ?? '').join('');
+            const validName = normalizedName.test(stem) && !reservedName.test(stem) && stem.length <= rules.nameLimit;
+            const suffix = extension.value.replace(/[A-Z]/g, character => character.toLowerCase());
+            const validExtension = normalizedExtension.test(suffix) && !/[\uD800-\uDFFF]/u.test(suffix) &&
+                stem.length + 1 + utf8.encode(suffix).length <= rules.fileNameLimit;
+
+            name.setCustomValidity(!name.value || validName ? '' : 'Проверьте имя файла.');
+            extension.setCustomValidity(!suffix || validExtension ? '' : 'Проверьте расширение и длину имени файла.');
+            address.textContent = address.dataset.prefix + (validName ? stem : '') +
+                (validExtension ? '.' + suffix : '');
+        }
+
+        name.addEventListener('input', updateAddress);
+        extension.addEventListener('input', updateAddress);
+    })();
+</script>

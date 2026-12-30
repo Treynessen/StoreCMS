@@ -21,8 +21,23 @@ namespace Treynessen.Database.Context
             model.Entity<ConnectedUser>().ToTable("ConnectedUsers");
             model.Entity<Visitor>().ToTable("Visitors");
             model.Entity<VisitedPage>().ToTable("VisitedPages");
+            model.Entity<Feed>(entity =>
+            {
+                entity.ToTable("Feeds");
+                entity.Property(row => row.Name).UseCollation("C").IsRequired();
+                entity.Property(row => row.Extension).UseCollation("C").IsRequired();
+                entity.Property(row => row.TemplateSource).IsRequired();
+                entity.HasIndex(row => new { row.Name, row.Extension }).IsUnique();
+            });
             model.Entity<Template>().ToTable("Templates");
             model.Entity<Chunk>().ToTable("Chunks");
+            model.Entity<ProductBlock>(entity =>
+            {
+                entity.ToTable("ProductBlock");
+                entity.HasKey(row => row.ID);
+                entity.Property(row => row.ID).ValueGeneratedNever();
+                entity.Property(row => row.TemplateSource).IsRequired();
+            });
             model.Entity<Redirection>().ToTable("Redirections");
             model.Entity<SynonymForString>().ToTable("SynonymsForStrings");
             model.Entity<AdminPanelLog>().ToTable("AdminPanelLogs");
@@ -57,6 +72,8 @@ namespace Treynessen.Database.Context
             // [Комментарий ИИ-агента]: bigint и CHECK сохраняют все значения uint и прежние единицы цены.
             UInt(model.Entity<ProductPage>().Property(row => row.Price));
             UInt(model.Entity<ProductPage>().Property(row => row.OldPrice));
+            model.Entity<ProductPage>().Property(row => row.InStock)
+                .HasColumnType("boolean").IsRequired().HasDefaultValue(true).HasSentinel(true);
             UInt(model.Entity<CategoryPage>().Property(row => row.ProductsCount));
             UInt(model.Entity<User>().Property(row => row.IdleTime));
             model.Entity<ProductPage>().ToTable(table => {

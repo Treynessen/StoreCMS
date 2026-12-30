@@ -19,7 +19,7 @@ namespace Treynessen.Controllers
             if(page == null)
                 return Redirect($"{HttpContext.Request.Path}?pageID={(int)AdminPanelPages.Categories}");
             PageModel model = PagesManagementFunctions.PageToPageModel(page);
-            HttpContext.Items["Templates"] = db.Templates.AsNoTracking().ToArray();
+            HttpContext.Items["Templates"] = db.Templates.AsNoTracking().OrderBy(item => item.ID).ToArray();
             return View("CategoriesAndProducts/EditProduct", model);
         }
     }

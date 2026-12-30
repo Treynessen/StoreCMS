@@ -77,6 +77,12 @@ namespace Treynessen.AdminPanelTypes
         ChangeInitialPassword,
         DismissAdminPathRecommendation,
         RestartEngine,
-        DownloadDatabaseBackup
+        DownloadDatabaseBackup,
+        Feeds,
+        AddFeed,
+        EditFeed,
+        DeleteFeed,
+        ChangeAdminPanelAddress,
+        RestoreDatabaseBackup
     }
 }

@@ -1,6 +1,30 @@
+async function waitForStoreCmsWorker(destination, generation) {
+    const deadline = performance.now() + 90000;
+    let interval = 2000;
+    for (let remaining = deadline - performance.now(); remaining > 0; remaining = deadline - performance.now()) {
+        await new Promise(resolve => setTimeout(resolve, Math.min(interval, remaining)));
+        remaining = deadline - performance.now();
+        if (remaining <= 0) break;
+        try {
+            const probe = await fetch(destination, {
+                cache: 'no-store', redirect: 'error',
+                signal: AbortSignal.timeout(Math.ceil(Math.min(4000, remaining)))
+            });
+            const current = probe.headers.get('X-StoreCMS-Engine-Generation');
+            await probe.body?.cancel();
+            if (probe.ok && current && current !== generation) return true;
+        } catch {
+            // [Комментарий ИИ-агента]: Недоступность ожидаема при смене рабочего процесса.
+        }
+        interval = Math.min(interval + 1000, 5000);
+    }
+    return false;
+}
+
 (() => {
     const button = document.getElementById('restart-engine-button');
     const dialog = document.getElementById('restart-engine-dialog');
+    if (!button || !dialog) return;
     const message = document.getElementById('restart-engine-message');
     const returnLink = document.getElementById('restart-engine-return');
     const cancel = dialog.querySelector('.delete-confirmation-cancel');
@@ -55,27 +79,9 @@
             if (!result.returnUrl || destination.origin !== location.origin) throw new Error();
             message.textContent = dialog.dataset.waiting;
 
-            const deadline = performance.now() + 90000;
-            let interval = 2000;
-            for (let remaining = deadline - performance.now(); remaining > 0; remaining = deadline - performance.now()) {
-                await new Promise(resolve => setTimeout(resolve, Math.min(interval, remaining)));
-                remaining = deadline - performance.now();
-                if (remaining <= 0) break;
-                try {
-                    const probe = await fetch(destination, {
-                        cache: 'no-store', redirect: 'error',
-                        signal: AbortSignal.timeout(Math.ceil(Math.min(4000, remaining)))
-                    });
-                    const current = probe.headers.get(generationHeader);
-                    await probe.body?.cancel();
-                    if (probe.ok && current && current !== generation) {
-                        location.assign(destination);
-                        return;
-                    }
-                } catch {
-                    // [Комментарий ИИ-агента]: Недоступность ожидаема при смене рабочего процесса.
-                }
-                interval = Math.min(interval + 1000, 5000);
+            if (await waitForStoreCmsWorker(destination, generation)) {
+                location.assign(destination);
+                return;
             }
             returnLink.href = destination.href;
             returnLink.hidden = false;

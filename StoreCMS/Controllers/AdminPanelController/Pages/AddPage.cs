@@ -11,8 +11,8 @@ namespace Treynessen.Controllers
         public IActionResult AddPage()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.AddPage;
-            HttpContext.Items["UsualPages"] = db.UsualPages.AsNoTracking().ToArray();
-            HttpContext.Items["Templates"] = db.Templates.AsNoTracking().ToArray();
+            HttpContext.Items["UsualPages"] = db.UsualPages.AsNoTracking().OrderBy(item => item.ID).ToArray();
+            HttpContext.Items["Templates"] = db.Templates.AsNoTracking().OrderBy(item => item.ID).ToArray();
             return View("Pages/AddPage");
         }
     }

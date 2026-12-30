@@ -1,9 +1,10 @@
-﻿using System.Text;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
+﻿using System.Globalization;
+using System.IO;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
+using Treynessen.PagesManagement;
 
 namespace Treynessen.TagHelpers
 {
@@ -54,52 +55,21 @@ namespace Treynessen.TagHelpers
 
         public override void Process(TagHelperContext context, TagHelperOutput output)
         {
-            if (string.IsNullOrEmpty(CurrentPath) || !CurrentPage.HasValue || !PagesCount.HasValue
-                || (CurrentPage.Value == 1 && PagesCount.Value == 1))
+            var data = new PageButtonsData(CurrentPath, Context?.HttpContext.Request.QueryString.ToString() ?? string.Empty,
+                CurrentPage, PagesCount);
+            if (!data.HasButtons)
             {
                 output.SuppressOutput();
                 return;
             }
-            // Очищаем строку запросов от page=...
-            string queryString = Context.HttpContext.Request.QueryString.ToString();
-            Regex regex = new Regex("page=.[^&]*&?", RegexOptions.IgnoreCase);
-            var matches = regex.Matches(queryString);
-            StringBuilder queryStringBuilder = new StringBuilder(queryString);
-            foreach(var match in matches as IEnumerable<Match>)
-            {
-                queryStringBuilder.Replace(match.Value, string.Empty);
-            }
-            if (queryStringBuilder.Length > 0 && queryStringBuilder[queryStringBuilder.Length - 1].Equals('&'))
-                queryStringBuilder.Remove(queryStringBuilder.Length - 1, 1);
-            queryString = queryStringBuilder.ToString();
-            if (queryString.Length == 1 && queryString[0].Equals('?'))
-                queryString = string.Empty;
-
             output.TagName = "ul";
             if (!string.IsNullOrEmpty(Class))
                 output.Attributes.SetAttribute("class", Class);
             else if (!string.IsNullOrEmpty(Style))
                 output.Attributes.SetAttribute("style", Style);
-            // Будем начинать отрисовку с самой левой кнопки и идти постепенно направо
-            int currentOperation = CurrentPage.Value - 2;
-            // Если текущая операция == 2, то рисуем стрелки с ссылкой на первую страницу
-            StringBuilder tagContentBuilder = new StringBuilder();
-            if (currentOperation >= 2)
-                tagContentBuilder.Append($"<li><a href=\"{CurrentPath}{queryString}\">«</a></li>");
-            if (currentOperation < 1)
-                currentOperation = 1;
-            // Рисуем все возможные страницы
-            for (; currentOperation <= (PagesCount < CurrentPage.Value + 2 ? PagesCount : CurrentPage.Value + 2); ++currentOperation)
-            {
-                if (currentOperation == CurrentPage.Value)
-                    tagContentBuilder.Append($"<li><span>{currentOperation}</span></li>");
-                else
-                    tagContentBuilder.Append($"<li><a href=\"{CurrentPath}{(string.IsNullOrEmpty(queryString) ? "?" : $"{queryString}&")}page={currentOperation}\">{currentOperation}</a></li>");
-            }
-            // Рисуем стрелки на последнюю страницу, если необходимо
-            if (CurrentPage.Value + 2 < PagesCount.Value)
-                tagContentBuilder.Append($"<li><a href=\"{CurrentPath}{(string.IsNullOrEmpty(queryString) ? "?" : $"{queryString}&")}page={PagesCount.Value}\">»</a></li>");
-            output.Content.AppendHtml(tagContentBuilder.ToString());
+            using var writer = new StringWriter(CultureInfo.InvariantCulture);
+            PageButtonsMarkup.WriteLinks(writer, HtmlEncoder.Default, data);
+            output.Content.AppendHtml(writer.ToString());
         }
     }
 }

@@ -12,6 +12,8 @@ public sealed record AutomaticInstallationResult(bool CanStart, string Code, str
     internal Exception Failure { get; init; }
     internal CommitOutcome CommitOutcome { get; init; }
 }
+internal sealed class InstallationSchemaUpgradeCommitException(string code, Exception cause) : Exception(code, cause);
+
 internal enum DatabaseStage { Missing, CreatedByInstaller, SchemaReady, Existing, Empty }
 internal interface IAutomaticInstallationBackend : IAsyncDisposable
 {
@@ -37,7 +39,7 @@ internal sealed class AutomaticInstallationCoordinator
             if (!await backend.LockAsync(token)) return new(false, "InstallationBusy");
             var stage = await backend.InspectDatabaseAsync(token);
             if ((stage is DatabaseStage.Missing or DatabaseStage.Empty or DatabaseStage.CreatedByInstaller)
-                && !DatabaseInteraction.CorrectPassword(initialPassword))
+                && !BootstrapPlan.IsValidInitialPasswordOverride(initialPassword))
                 return new(false, "InitialAdminPasswordRequiredOrInvalid");
             if (stage == DatabaseStage.Missing)
             {
@@ -58,7 +60,7 @@ internal sealed class AutomaticInstallationCoordinator
             if (validation.IsInstalled) return new(true, "InstallationPreserved");
             if (stage != DatabaseStage.SchemaReady || validation.State != InstallationState.NotInitialized)
                 return new(false, "UnknownOrDamagedDatabase", validation.Diagnostics.Count > 0 ? validation.Diagnostics[0].Code : null);
-            if (!DatabaseInteraction.CorrectPassword(initialPassword))
+            if (!BootstrapPlan.IsValidInitialPasswordOverride(initialPassword))
                 return new(false, "InitialAdminPasswordRequiredOrInvalid");
             await backend.CheckLeaseAsync(token);
             operation = "BootstrapOutcomeUnconfirmed";
@@ -72,6 +74,14 @@ internal sealed class AutomaticInstallationCoordinator
                         : CommitOutcome.NotAttempted
                 };
             return new(true, "InstallationCompleted");
+        }
+        catch (InstallationSchemaUpgradeCommitException error)
+        {
+            return new(false, error.Message)
+            {
+                Failure = error,
+                CommitOutcome = CommitOutcome.Unknown
+            };
         }
         catch (Exception error)
         {
@@ -90,14 +100,14 @@ public static class AutomaticPostgreSqlInstallation
 {
     public static async Task<AutomaticInstallationResult> RunAsync(string connectionString,
         InitialInstallationPermission permission = InitialInstallationPermission.Denied, CancellationToken token = default,
-        string initialPassword = null)
+        string initialPassword = null, Func<string> readLegacyProductBlock = null)
     {
         if (permission != InitialInstallationPermission.AllowInitialInstallation) return new(false, "ExplicitPermissionRequired");
         try
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromMinutes(2));
-            await using var backend = new NpgsqlAutomaticInstallationBackend(connectionString);
+            await using var backend = new NpgsqlAutomaticInstallationBackend(connectionString, readLegacyProductBlock);
             return await new AutomaticInstallationCoordinator(backend).RunAsync(deadline.Token, initialPassword);
         }
         catch (Exception error) { return new(false, "InstallationUnavailable") { Failure = error }; }

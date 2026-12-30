@@ -7,17 +7,26 @@ After=postgresql@18-main.service
 Type=exec
 User=storecms
 Group=storecms
-WorkingDirectory=/opt/storecms
-ExecStart=/usr/bin/dotnet /opt/storecms/StoreCMS.Supervisor.dll
+WorkingDirectory=/var/www/instrumentshop39
+ExecStart=/usr/bin/dotnet /var/www/instrumentshop39/StoreCMS.Supervisor.dll
+Environment=DOTNET_ENVIRONMENT=Production
 Environment=ASPNETCORE_ENVIRONMENT=Production
-Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
-Restart=always
-RestartSec=10s
-KillMode=mixed
-TimeoutStopSec=90s
+Environment=ASPNETCORE_URLS=https://127.0.0.1:5001
+Environment=Kestrel__Certificates__Default__Path=/etc/storecms/loopback.crt
+Environment=Kestrel__Certificates__Default__KeyPath=/etc/storecms/loopback.key
+Environment=ReverseProxy__TrustLocalNginx=true
+Environment=ASPNETCORE_TEMP=/var/www/instrumentshop39/App_Data/Temp
+Environment=HOME=/var/www/instrumentshop39/App_Data
+UMask=0077
+NoNewPrivileges=yes
 ProtectSystem=strict
 PrivateTmp=yes
-ReadWritePaths=/opt/storecms/Settings /opt/storecms/Storage /opt/storecms/App_Data /opt/storecms/Logs /opt/storecms/Views/Templates /opt/storecms/Views/Chunks
+ReadWritePaths=/var/www/instrumentshop39/Settings /var/www/instrumentshop39/Storage /var/www/instrumentshop39/App_Data /var/www/instrumentshop39/Logs /var/www/instrumentshop39/Views/Templates /var/www/instrumentshop39/Views/Chunks /var/www/instrumentshop39/feeds
+Restart=always
+RestartSec=10s
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=90s
 
 [Install]
 WantedBy=multi-user.target

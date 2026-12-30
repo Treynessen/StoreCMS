@@ -1,0 +1,190 @@
+{
+  "relations": [
+    {
+      "rls": false,
+      "kind": "r",
+      "table": "ProductBlock",
+      "method": "heap",
+      "forceRls": false,
+      "inherits": false,
+      "partition": false,
+      "persistence": "p",
+      "ownerIsCurrent": true
+    }
+  ],
+  "columns": [
+    {
+      "type": "integer",
+      "table": "ProductBlock",
+      "column": "ID",
+      "default": null,
+      "dropped": false,
+      "notNull": true,
+      "ordinal": 1,
+      "identity": "",
+      "collation": null,
+      "generated": "",
+      "typeSchema": "pg_catalog"
+    },
+    {
+      "type": "text",
+      "table": "ProductBlock",
+      "column": "TemplateSource",
+      "default": null,
+      "dropped": false,
+      "notNull": true,
+      "ordinal": 2,
+      "identity": "",
+      "collation": "pg_catalog.default",
+      "generated": "",
+      "typeSchema": "pg_catalog"
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "c",
+      "local": true,
+      "match": " ",
+      "table": "ProductBlock",
+      "delete": " ",
+      "parent": false,
+      "period": false,
+      "update": " ",
+      "columns": [
+        "ID"
+      ],
+      "deferred": false,
+      "enforced": true,
+      "ancestors": 0,
+      "noInherit": false,
+      "principal": null,
+      "validated": true,
+      "deferrable": false,
+      "expression": "CHECK ((\"ID\" = 0))",
+      "principalSchema": null,
+      "principalColumns": []
+    },
+    {
+      "kind": "p",
+      "local": true,
+      "match": " ",
+      "table": "ProductBlock",
+      "delete": " ",
+      "parent": false,
+      "period": false,
+      "update": " ",
+      "columns": [
+        "ID"
+      ],
+      "deferred": false,
+      "enforced": true,
+      "ancestors": 0,
+      "noInherit": true,
+      "principal": null,
+      "validated": true,
+      "deferrable": false,
+      "expression": null,
+      "principalSchema": null,
+      "principalColumns": []
+    }
+  ],
+  "nullConstraints": [
+    {
+      "local": true,
+      "table": "ProductBlock",
+      "column": "ID",
+      "parent": false,
+      "deferred": false,
+      "enforced": true,
+      "ancestors": 0,
+      "validated": true,
+      "deferrable": false
+    },
+    {
+      "local": true,
+      "table": "ProductBlock",
+      "column": "TemplateSource",
+      "parent": false,
+      "deferred": false,
+      "enforced": true,
+      "ancestors": 0,
+      "validated": true,
+      "deferrable": false
+    }
+  ],
+  "indexes": [
+    {
+      "kind": "i",
+      "live": true,
+      "ready": true,
+      "table": "ProductBlock",
+      "valid": true,
+      "method": "btree",
+      "unique": true,
+      "columns": [
+        "ID"
+      ],
+      "options": [
+        0
+      ],
+      "primary": true,
+      "keyCount": 1,
+      "exclusion": false,
+      "immediate": true,
+      "opclasses": [
+        "pg_catalog.int4_ops"
+      ],
+      "predicate": null,
+      "collations": [
+        null
+      ],
+      "expression": null,
+      "totalCount": 1,
+      "persistence": "p",
+      "nullsNotDistinct": false
+    }
+  ],
+  "types": [
+    {
+      "kind": "c",
+      "name": "ProductBlock",
+      "default": null,
+      "defined": true,
+      "element": null,
+      "notNull": false,
+      "category": "C",
+      "relation": "ProductBlock",
+      "elementSchema": null
+    },
+    {
+      "kind": "b",
+      "name": "_ProductBlock",
+      "default": null,
+      "defined": true,
+      "element": "ProductBlock",
+      "notNull": false,
+      "category": "A",
+      "relation": null,
+      "elementSchema": "public"
+    }
+  ],
+  "tablePrivileges": [
+    {
+      "table": "ProductBlock",
+      "delete": true,
+      "insert": true,
+      "select": true,
+      "update": true,
+      "trigger": true,
+      "maintain": true,
+      "truncate": true,
+      "references": true
+    }
+  ],
+  "migrationHistory": [
+    {
+      "id": "20261228120000_PublicTemplates",
+      "version": "10.0.13"
+    }
+  ]
+}

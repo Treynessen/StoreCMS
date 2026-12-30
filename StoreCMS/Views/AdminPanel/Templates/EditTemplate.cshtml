@@ -15,7 +15,7 @@
                     <input type="text" id="Name" name="TemplateModel.Name" value="@Html.Raw(Model?.Name)" required />
                 </div>
                 <label for="TemplateSource">@Html.Raw(localization.TemplateCode)</label>
-                <textarea id="TemplateSource" name="TemplateModel.TemplateSource">@Html.Raw(Model?.TemplateSource)</textarea>
+                <textarea id="TemplateSource" name="TemplateModel.TemplateSource">@("\n" + Model?.TemplateSource)</textarea>
                 <input id="edit-button" type="submit" value="@Html.Raw(localization.SaveButton)" />
             </form>
             <script>

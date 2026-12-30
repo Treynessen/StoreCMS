@@ -1,10 +1,11 @@
 # Unit StoreCMS и восстановление после остановки PostgreSQL
 
 Готовый [образец unit](storecms.service) использует локальный PostgreSQL 18
-и публикует HTTP только на loopback для обратного прокси. Перед установкой
-сверьте пользователя, путь публикации, HTTP-порт и имя кластера с выбранной
+и слушает HTTPS только на IPv4 loopback `127.0.0.1:5001` для обратного прокси. Перед установкой
+сверьте пользователя, путь публикации, порт и имя кластера с выбранной
 установкой. Создайте каталоги из `ReadWritePaths` и предоставьте службе
-права записи в них. HTTPS настраивается на обратном прокси.
+права записи в них. Используйте `deploy/proxy.inc` и `deploy/database-backup.inc` для Nginx.
+Порядок первого запуска, TLS и подготовки файлов описан в [StoreCMS-Docs](https://github.com/Treynessen/StoreCMS-Docs/blob/main/deployment/PRODUCTION_DEPLOYMENT.md).
 
 ## Запуск с управляемым перезапуском
 
@@ -12,11 +13,26 @@
 Для примера используется framework-dependent публикация с установленным ASP.NET Core Runtime 10.
 
 ```sh
-dotnet restore StoreCMS/StoreCMS.csproj --locked-mode -p:RuntimeIdentifiers=linux-x64 -p:UseAppHost=false
-dotnet publish StoreCMS/StoreCMS.csproj -c Release -r linux-x64 --no-restore --self-contained false -p:UseAppHost=false -o ./publish
-dotnet publish StoreCMS.Supervisor/StoreCMS.Supervisor.csproj -c Release -o ./publish
+dotnet --version
+build_dir=$(mktemp -d)
+cp StoreCMS/packages.lock.json "$build_dir/linux.packages.lock.json"
+dotnet restore StoreCMS/StoreCMS.csproj -r linux-x64 --force-evaluate \
+  -p:UseAppHost=false -p:NuGetLockFilePath="$build_dir/linux.packages.lock.json"
+dotnet publish StoreCMS/StoreCMS.csproj -c Release -r linux-x64 --no-restore \
+  --self-contained false -p:UseAppHost=false \
+  -p:NuGetLockFilePath="$build_dir/linux.packages.lock.json" -o ./publish
+dotnet publish StoreCMS.Supervisor/StoreCMS.Supervisor.csproj -c Release -r linux-x64 \
+  --self-contained false -p:UseAppHost=false -o ./publish
 cp -a StoreCMS/Storage ./publish/
+mkdir -p ./publish/deploy ./publish/App_Data ./publish/Logs ./publish/Views/Templates ./publish/Views/Chunks
+install -m 0644 deploy/systemd/storecms.service deploy/proxy.inc deploy/database-backup.inc deploy/configure.py ./publish/deploy/
 ```
+
+Для выпуска 16.0.0 использован SDK 10.0.402. При восстановлении для linux-x64 сверьте
+версии и content hash общей платформенной секции с исходным lock-файлом.
+До компиляции метаданные обоих проектов можно проверить через
+`dotnet msbuild ПУТЬ_К_CSPROJ -target:GetAssemblyVersion -getProperty:Version,AssemblyVersion,FileVersion,InformationalVersion,IncludeSourceRevisionInInformationalVersion`.
+Ожидаются 16.0.0, 16.0.0.0, 16.0.0.0, 16.0.0 и false соответственно.
 
 Для ручного запуска из каталога публикации используйте
 `dotnet StoreCMS.Supervisor.dll`. Все аргументы после имени DLL передаются рабочему

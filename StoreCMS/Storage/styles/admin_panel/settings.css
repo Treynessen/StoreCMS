@@ -138,3 +138,86 @@ tr.with-padding > td{
 #database-backup-status:empty {
     display: none;
 }
+
+.database-backup-part {
+    border-top: 1px solid currentColor;
+    padding-top: .8vh;
+    margin-top: .8vh;
+}
+
+.database-backup-part > h3 {
+    font-size: 1.05rem;
+    margin: 0 0 .45em;
+}
+
+.database-backup-part > p {
+    margin: 0 0 .5em;
+}
+
+.database-backup-part .settings-actions {
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+#database-backup-check label,
+#database-backup-check input {
+    font-size: 1rem;
+}
+
+#database-backup-file {
+    max-width: min(100%, 15rem);
+}
+
+.database-backup-summary {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: .3em .8em;
+    margin: .6em 0;
+}
+
+.database-backup-summary dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#database-restore-status:empty,
+#database-restore-progress:empty {
+    display: none;
+}
+
+#database-restore-password {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: .35em 0 .7em;
+}
+
+#database-restore-dialog.admin-restart-dialog .delete-confirmation-actions {
+    width: min(100%, 24rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+}
+
+@media (max-width: 380px) {
+    #database-restore-dialog.admin-restart-dialog .delete-confirmation-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+#database-safety-list {
+    list-style: none;
+    padding: 0;
+    margin: .5em 0 0;
+}
+
+#database-safety-list li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45em;
+    margin-top: .35em;
+}
+
+#database-safety-list li > span {
+    flex: 1 1 14em;
+}

@@ -53,5 +53,13 @@
         public string UserDataEdited => "Данные пользователя изменены";
 
         public string SettingsEdited => "Настройки изменены";
+        public string FeedAdded => "Фид добавлен";
+        public string FeedEdited => "Фид изменён";
+        public string FeedDeleted => "Фид удалён";
+        public string AdminPanelAddressEdited => "Изменён адрес административной панели";
+        public string EngineRestartRequested => "Запрошен перезапуск движка";
+        public string AccessLevelsEdited => "Изменены настройки уровней доступа";
+        public string DatabaseBackupCreated => "Создана резервная копия базы данных";
+        public string DatabaseRestored => "База данных восстановлена";
     }
 }

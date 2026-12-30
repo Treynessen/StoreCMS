@@ -1,4 +1,5 @@
-﻿using Treynessen.PagesManagement;
+﻿using System.ComponentModel.DataAnnotations;
+using Treynessen.PagesManagement;
 
 namespace Treynessen.AdminPanelTypes
 {
@@ -23,8 +24,11 @@ namespace Treynessen.AdminPanelTypes
         public uint OldPrice { get; set; }
         public string ShortDescription { get; set; }
         public bool SpecialProduct { get; set; }
+        public bool? InStock { get; set; }
         public bool AddParagraphTag { get; set; }
         public string Barcode { get; set; }
+        [DisplayFormat(ConvertEmptyStringToNull = false)]
+        public string Article { get; set; }
 
         public bool IsMainPage { get; set; }
     }

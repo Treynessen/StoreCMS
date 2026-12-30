@@ -21,8 +21,7 @@ namespace Treynessen.Controllers
             {
                 return Redirect($"{HttpContext.Request.Path}?pageID={(int)AdminPanelPages.Users}");
             }
-            user.AdminPanelLogs = db.AdminPanelLogs.AsNoTracking().Where(al => al.UserId == user.ID).ToList();
-            user.AdminPanelLogs.Reverse();
+            user.AdminPanelLogs = db.AdminPanelLogs.AsNoTracking().Where(al => al.UserId == user.ID).OrderByDescending(al => al.ID).ToList();
             return View("UserActions", user);
         }
     }

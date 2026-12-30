@@ -36,8 +36,16 @@
                             </div>
                         </div>
                         @*BARCODE*@
-                        <label for="Barcode">@Html.Raw(localization.Barcode)</label>
-                        <input type="text" id="Barcode" name="PageModel.Barcode" />
+                        <div class="price-block">
+                            <div>
+                                <label for="Barcode">@Html.Raw(localization.Barcode)</label>
+                                <input type="text" id="Barcode" name="PageModel.Barcode" />
+                            </div>
+                            <div>
+                                <label for="Article">@Html.Raw(localization.Article)</label>
+                                <input type="text" id="Article" name="PageModel.Article" />
+                            </div>
+                        </div>
                         @*SHORT DESCRIPTION*@
                         <label for="ShortDescription">@Html.Raw(localization.ShortDescription)</label>
                         <textarea class="short-description" rows="3" id="ShortDescription" name="PageModel.ShortDescription"></textarea>
@@ -82,7 +90,16 @@
                                 let publishedCheckbox = document.getElementById('Published');
                                 publishedCheckbox.addEventListener('click', checkboxEventHandler);
                             </script>
-                            <label for="Published">@Html.Raw(localization.Published)</label>
+                            <label for="Published">@Html.Raw(localization.ProductPublished)</label>
+                        </div>
+
+                        <div class="checkbox-block">
+                            <input type="checkbox" id="InStock" name="PageModel.InStock" value="true" checked />
+                            <input type="hidden" name="PageModel.InStock" value="false" />
+                            <script>
+                                document.getElementById('InStock').addEventListener('click', checkboxEventHandler);
+                            </script>
+                            <label for="InStock">@localization.InStock</label>
                         </div>
                         @*IS SPECIAL PRODUCT?*@
                         <div class="checkbox-block">

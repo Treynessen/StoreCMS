@@ -164,7 +164,7 @@ internal sealed class DatabaseBackupExporter(string connectionString, string con
         if (InstallationEvaluator.CheckIdentity(identity, target) != null)
             throw new DatabaseBackupException(BackupFailure.Profile);
         var catalog = await PostgreSqlInstallationValidator.ReadCatalogAsync(connection, transaction, target.Schema, token, automatic: true);
-        if (InstallationEvaluator.CheckCatalog(catalog, automatic: true) != null)
+        if (InstallationEvaluator.CheckCatalog(catalog, automatic: true, publicTemplates: true, feeds: true, stock: true) != null)
             throw new DatabaseBackupException(BackupFailure.Profile);
         var data = await PostgreSqlInstallationValidator.ReadDataAsync(connection, transaction, token, automatic: true);
         var installation = PostgreSqlInstallationValidator.EvaluateData(data, automatic: true);
@@ -175,17 +175,27 @@ internal sealed class DatabaseBackupExporter(string connectionString, string con
         if (requiredSystemUserId.HasValue && data.Markers[0].SystemUserId != requiredSystemUserId)
             throw new DatabaseBackupException(BackupFailure.Forbidden);
 
+        await WriteSnapshotAsync(output, connection, transaction, snapshotUtc, data.Markers[0].Version,
+            catalog.Facts["migrationHistory"]!, token);
+        await transaction.RollbackAsync(token);
+        return snapshotUtc;
+    }
+
+    internal static async Task WriteSnapshotAsync(BackupJsonWriter output, NpgsqlConnection connection,
+        NpgsqlTransaction transaction, DateTime snapshotUtc, int markerVersion,
+        System.Text.Json.Nodes.JsonNode migrationHistory, CancellationToken token)
+    {
         await output.StartAsync(token);
         using var json = output.CreatePayloadWriter();
         json.WriteStartObject();
         json.WriteString("format", "storecms-db-backup");
-        json.WriteNumber("formatVersion", 1);
+        json.WriteNumber("formatVersion", BackupSchema.CurrentVersion);
         json.WriteString("engineVersion", EngineVersion);
         json.WriteStartObject("schema");
-        json.WriteString("profile", "E17");
-        json.WriteNumber("markerVersion", data.Markers[0].Version);
+        json.WriteString("profile", BackupSchema.CurrentProfile);
+        json.WriteNumber("markerVersion", markerVersion);
         json.WritePropertyName("migrations");
-        catalog.Facts["migrationHistory"]!.WriteTo(json);
+        migrationHistory.WriteTo(json);
         json.WriteEndObject();
         json.WriteString("createdUtc", BackupJsonWriter.FormatTime(snapshotUtc, utc: true));
         json.WriteStartObject("tables");
@@ -202,9 +212,7 @@ internal sealed class DatabaseBackupExporter(string connectionString, string con
         json.WriteEndObject();
         json.WriteEndObject();
 
-        await transaction.RollbackAsync(token);
         await output.FinishAsync(json, token);
-        return snapshotUtc;
     }
 
     private static async Task<long> WriteTableAsync(BackupJsonWriter output, Utf8JsonWriter json, BackupSchema.Table table,

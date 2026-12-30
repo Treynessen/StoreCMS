@@ -1,9 +1,5 @@
-﻿using System;
-using System.Linq;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using Treynessen.Database.Entities;
 using Treynessen.SettingsManagement;
 
 namespace Treynessen.Controllers
@@ -15,19 +11,8 @@ namespace Treynessen.Controllers
         {
             HttpContext.Response.StatusCode = 404;
             ConfigurationHandler config = HttpContext.RequestServices.GetRequiredService<ConfigurationHandler>();
-            int? pageNotFoundTemplateId = null;
-            try
-            {
-                pageNotFoundTemplateId = Convert.ToInt32(config.GetConfigValue("PageNotFoundSettings:PageNotFoundTemplateId"));
-                Template template = db.Templates.AsNoTracking().FirstOrDefault(t => t.ID == pageNotFoundTemplateId);
-                if (template != null)
-                    return View(template.TemplatePath);
-                else throw new FormatException();
-            }
-            catch (FormatException)
-            {
-                return Content("Page not found");
-            }
+            return int.TryParse(config.GetConfigValue("PageNotFoundSettings:PageNotFoundTemplateId"), out int id) &&
+                FindPublicTemplate(id) is { } template ? RenderPublicTemplate(template) : Content("Page not found");
         }
     }
 }

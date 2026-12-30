@@ -11,7 +11,7 @@ namespace Treynessen.Controllers
         public IActionResult Templates()
         {
             HttpContext.Items["pageID"] = AdminPanelPages.Templates;
-            return View("Templates/TemplatesPage", db.Templates.AsNoTracking().ToArray());
+            return View("Templates/TemplatesPage", db.Templates.AsNoTracking().OrderBy(item => item.ID).ToArray());
         }
     }
 }

@@ -1,0 +1,54 @@
+@using Treynessen.Feeds
+@model Feed[]
+@{
+    Layout = "CommonPage";
+    Context.Items["PageStyle"] = "/styles/admin_panel/templates/index.css?v=e20-preview";
+    Context.Items["PageName"] = "Фиды";
+    User user = Context.Items["User"] as User;
+}
+@if (SecurityFunctions.HasAccessTo(AdminPanelPages.AddFeed, user, Context))
+{
+    <div class="add-template-button"><a href="?pageID=@((int)AdminPanelPages.AddFeed)">Добавить фид</a></div>
+}
+<table class="feeds-list">
+    <tr>
+        <td>ID</td>
+        <td>Имя файла</td>
+        <td>Расширение</td>
+        <td>Действия</td>
+    </tr>
+    @foreach (var feed in Model)
+    {
+        <tr>
+            <td>@feed.ID</td>
+            <td>@feed.Name</td>
+            <td>@feed.Extension</td>
+            <td>
+                <div class="feed-actions">
+                    <a class="action-button" href="@(Context.Request.PathBase.ToUriComponent() + FeedNames.PublicPath(feed.Name, feed.Extension))" target="_blank" rel="noopener">Открыть файл</a>
+                    @if (SecurityFunctions.HasAccessTo(AdminPanelPages.EditFeed, user, Context))
+                    {
+                        <a class="action-button" href="?pageID=@((int)AdminPanelPages.EditFeed)&amp;itemID=@feed.ID">Изменить фид</a>
+                    }
+                    @if (SecurityFunctions.HasAccessTo(AdminPanelPages.DeleteFeed, user, Context))
+                    {
+                        <form method="post" data-admin-ajax>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="pageID" value="@((int)AdminPanelPages.DeleteFeed)" />
+                            <input type="hidden" name="itemID" value="@feed.ID" />
+                            <input type="submit" class="action-button" value="Удалить фид"
+                                   data-delete-kind="feed" data-delete-name="@(feed.Name + "." + feed.Extension)"
+                                   data-delete-action="@((int)AdminPanelPages.DeleteFeed)" />
+                        </form>
+                    }
+                </div>
+            </td>
+        </tr>
+    }
+</table>
+<script>
+    registerAdminDeletion(@((int)AdminPanelPages.DeleteFeed), () => {
+        alert('Фид удалён');
+        location.reload();
+    });
+</script>
