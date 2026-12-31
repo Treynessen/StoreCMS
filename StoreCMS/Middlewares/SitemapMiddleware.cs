@@ -1,8 +1,11 @@
 ﻿using System;
-using System.Text;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
+using System.Xml;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Treynessen.Database.Context;
 
@@ -10,6 +13,7 @@ namespace Treynessen.Middlewares
 {
     public class SitemapMiddleware
     {
+        private const string Namespace = "http://www.sitemaps.org/schemas/sitemap/0.9";
         private readonly RequestDelegate next;
 
         public SitemapMiddleware(RequestDelegate next)
@@ -19,25 +23,38 @@ namespace Treynessen.Middlewares
 
         public async Task InvokeAsync(HttpContext context, CMSDatabase db)
         {
-            if (context.Request.Path.Equals("/sitemap.xml", StringComparison.Ordinal))
+            var request = context.Request;
+            if (!request.Path.Equals("/sitemap.xml", StringComparison.Ordinal))
             {
-                StringBuilder sitemapBuilder = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-                foreach (var requestPath in db.UsualPages.AsNoTracking().Where(up => up.Published && up.IsIndex).Select(up => up.RequestPath).ToArray())
-                {
-                    sitemapBuilder.Append($"\t<url>\n\t\t<loc>{context.Request.Scheme}://{context.Request.Host}{requestPath}</loc>\n\t</url>\n");
-                }
-                foreach (var requestPath in db.CategoryPages.AsNoTracking().Where(cp => cp.Published && cp.IsIndex).Select(cp => cp.RequestPath).ToArray())
-                {
-                    sitemapBuilder.Append($"\t<url>\n\t\t<loc>{context.Request.Scheme}://{context.Request.Host}{requestPath}</loc>\n\t</url>\n");
-                }
-                foreach (var requestPath in db.ProductPages.AsNoTracking().Where(pp => pp.Published && pp.IsIndex).Select(pp => pp.RequestPath).ToArray())
-                {
-                    sitemapBuilder.Append($"\t<url>\n\t\t<loc>{context.Request.Scheme}://{context.Request.Host}{requestPath}</loc>\n\t</url>\n");
-                }
-                sitemapBuilder.Append("</urlset>");
-                await context.Response.WriteAsync(sitemapBuilder.ToString());
+                await next(context);
+                return;
             }
-            else await next.Invoke(context);
+
+            var paths = await db.UsualPages.Where(page => page.Published && page.IsIndex).Select(page => page.RequestPath)
+                .Concat(db.CategoryPages.Where(page => page.Published && page.IsIndex).Select(page => page.RequestPath))
+                .Concat(db.ProductPages.Where(page => page.Published && page.IsIndex).Select(page => page.RequestPath))
+                .ToArrayAsync(context.RequestAborted);
+
+            var urls = paths.Select(path => UriHelper.BuildAbsolute(request.Scheme, request.Host, request.PathBase, new PathString(path)))
+                .Distinct(StringComparer.Ordinal);
+
+            using var content = new MemoryStream();
+            using (var xml = XmlWriter.Create(content, new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true }))
+            {
+                xml.WriteStartDocument();
+                xml.WriteStartElement("urlset", Namespace);
+                foreach (var url in urls)
+                {
+                    xml.WriteStartElement("url", Namespace);
+                    xml.WriteElementString("loc", Namespace, url);
+                    xml.WriteEndElement();
+                }
+                xml.WriteEndElement();
+            }
+
+            context.Response.ContentType = "application/xml; charset=utf-8";
+            content.Position = 0;
+            await content.CopyToAsync(context.Response.Body, context.RequestAborted);
         }
     }
 }
